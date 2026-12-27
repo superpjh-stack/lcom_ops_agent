@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}사고·점검 · 엘컴프로{% endblock %}
+{% block main %}
+<h1>사고·점검</h1>
+
+<section class="card">
+  <h2>열린 사고</h2>
+  {% if open %}
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">수준</th><th scope="col">사고</th><th scope="col">내용</th><th scope="col">열린 시각</th><th scope="col">지속</th></tr></thead>
+    <tbody>{% for i in open %}
+      <tr><td><span class="badge badge-{{ 'danger' if i.level == '위험' else 'warn' }}">{{ i.level }}</span></td><td>{{ i.key }}</td><td>{{ i.text }}</td><td>{{ i.opened }}</td><td>{{ i.duration }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">열린 사고 없음</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>사고 이력 <small>최근 50건</small></h2>
+  {% if closed %}
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">수준</th><th scope="col">사고</th><th scope="col">내용</th><th scope="col">열린 시각</th><th scope="col">닫힌 시각</th><th scope="col">지속</th></tr></thead>
+    <tbody>{% for i in closed %}
+      <tr><td>{{ i.level }}</td><td>{{ i.key }}</td><td>{{ i.text }}</td><td>{{ i.opened }}</td><td>{{ i.closed }}</td><td>{{ i.duration }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">닫힌 사고 없음</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>감시 공백 <small>최근 7일 · 15분 넘게 점검이 없던 구간</small></h2>
+  {% if gaps is none %}<p class="empty">미수집 — 아직 점검 기록이 없다</p>
+  {% elif gaps %}<ul class="log">{% for g in gaps %}<li>{{ g }}</li>{% endfor %}</ul>
+  {% else %}<p class="empty">없음</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>일일 보고 <small>최근 30일 · 점검 수 / 기대 수</small></h2>
+  <ul class="reports">
+    {% for r in reports %}<li><a href="/reports/{{ r.day }}">{{ r.day }}</a> <span>{{ r.checks }} / {{ r.expected }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

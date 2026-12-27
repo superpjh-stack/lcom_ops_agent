@@ -86,6 +86,12 @@ class Store:
         rows = self.recent_checks(1)
         return rows[0] if rows else None
 
+    def first_check(self) -> dict | None:
+        """감시를 시작한 때 — 그 전은 「감시 공백」 으로 세지 않는다."""
+        with self._conn() as db:
+            row = db.execute(f"select {CHECK_COLUMNS} from checks order by slot limit 1").fetchone()
+        return _check(row) if row else None
+
     def checks_between(self, start: datetime, end: datetime) -> list[dict]:
         with self._conn() as db:
             rows = db.execute(f"select {CHECK_COLUMNS} from checks where at >= ? and at < ? order by slot",

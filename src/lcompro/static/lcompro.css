@@ -44,3 +44,64 @@ footer { max-width: 1120px; margin: 0 auto; padding: 0 var(--space) 24px; color:
 .login label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
 input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; width: 100%; }
 .alert { background: var(--danger-soft); color: var(--danger); border-radius: 8px; padding: 8px 10px; margin: 0 0 12px; }
+
+/* ── 화면 ── */
+h2 small { font-weight: 400; font-size: .85rem; color: var(--muted); margin-left: 6px; }
+.empty { color: var(--muted); margin: 0; }
+.sep { color: var(--line); margin: 0 4px; }
+
+.state { border-left: 6px solid var(--line); }
+.state-line { margin: 0; font-size: 1.3rem; display: flex; align-items: center; gap: 10px; }
+.state-meta { margin: 6px 0 0; color: var(--muted); }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line); flex: none; }
+.state-ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.state-ok .dot { background: var(--ok); }
+.state-warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.state-warn .dot { background: var(--warn); }
+.state-danger { border-left-color: var(--danger); background: var(--danger-soft); }
+.state-danger .dot { background: var(--danger); }
+.state-gap { border-left-color: var(--gap); background: var(--gap-soft); }
+.state-gap .dot { background: var(--gap); }
+
+.figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.figures dt { color: var(--muted); font-size: .85rem; }
+.figures dd { margin: 0; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.chart { width: 100%; height: auto; display: block; margin-bottom: 12px; }
+.chart .axis { stroke: var(--ink); stroke-width: 1; }
+.chart .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; }
+.chart .tick { fill: var(--muted); font-size: 11px; }
+.chart .series { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; }
+.chart .point { fill: var(--brand); }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+thead th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+tbody th { font-weight: 500; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space); }
+.tile { display: grid; gap: 4px; }
+.tile-label { color: var(--muted); font-size: .85rem; }
+.tile-value { font-size: 1.3rem; font-weight: 600; overflow-wrap: anywhere; }
+.pending { color: var(--muted); }
+
+.log, .reports, .report { list-style: none; margin: 0; padding: 0; }
+.log li, .report > li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.log li:last-child, .report > li:last-child { border-bottom: 0; }
+.log time, .report time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
+.report ul { margin: 6px 0 0; padding-left: 18px; }
+.reports { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 16px; }
+.reports li { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.reports span { color: var(--muted); }
+.pager { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+.badge-danger { background: var(--danger-soft); color: var(--danger); }
+.badge-warn { background: var(--warn-soft); color: var(--warn); }
+
+@media (max-width: 560px) {
+  .tiles, .figures { grid-template-columns: 1fr; }
+  main { padding: 12px; }
+  .state-line { font-size: 1.15rem; }
+}

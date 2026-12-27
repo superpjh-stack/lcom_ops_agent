@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import rules, settings
+from . import rules, settings, views
 from .settings import Settings
 from .store import Store, iso
 from .watch import Watcher
@@ -133,6 +133,17 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
     # ── 화면 ──
     @app.get("/")
     def status(request: Request, user: str = Depends(require_login)):
-        return page(request, "status.html")
+        return page(request, "status.html", views.status_view(app.state.store, app.state.clock()))
+
+    @app.get("/incidents")
+    def incidents(request: Request, user: str = Depends(require_login)):
+        return page(request, "incidents.html", views.incidents_view(app.state.store, app.state.clock()))
+
+    @app.get("/reports/{day}")
+    def report(request: Request, day: str, user: str = Depends(require_login)):
+        ctx = views.report_view(app.state.store, day, app.state.clock())
+        if ctx is None:
+            return page(request, "notfound.html", status_code=404)
+        return page(request, "report.html", ctx)
 
     return app

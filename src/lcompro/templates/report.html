@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}일일 보고 {{ day }} · 엘컴프로{% endblock %}
+{% block main %}
+<h1>엘컴프로 일일 보고 · {{ day }}</h1>
+<p class="pager"><a href="/reports/{{ prev }}">← {{ prev }}</a> <a href="/incidents">사고·점검</a> <a href="/reports/{{ next }}">{{ next }} →</a></p>
+
+<section class="card">
+  <ul class="report">
+    {% if d.checks %}
+    <li>점검 {{ d.checks }}회 / 기대 {{ d.expected }}회 · 실패 {{ d.failures }}회 · 응답 중앙값 {% if d.median_ms is not none %}{{ d.median_ms }}ms · 최대 {{ d.max_ms }}ms{% else %}미수집{% endif %}</li>
+    {% else %}
+    <li><strong>점검 기록 없음 — 감시가 돌지 않았다</strong></li>
+    {% endif %}
+    <li>감시 공백 {{ gaps | length }}건{% if gaps %}:
+      <ul>{% for g in gaps %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}</li>
+    <li>사고: 열림 {{ d.opened }} · 닫힘 {{ d.closed }} · 지금 열려 있음 {{ d.open_now }}{% if events %}
+      <ul>{% for e in events %}<li><time>{{ e.when }}</time> {{ e.text }}</li>{% endfor %}</ul>{% endif %}</li>
+    <li>인증서: {{ cert }}</li>
+    {% if d.watch_errors %}<li>감시 오류 {{ d.watch_errors }}건</li>{% endif %}
+    <li>배포 버전 · 오류 수 · 백업 · 요청함: {{ pending }}</li>
+  </ul>
+</section>
+{% endblock %}
