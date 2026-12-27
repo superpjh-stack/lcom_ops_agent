@@ -1,0 +1,23 @@
+# 엘컴프로 — 별도 서버용 compose. 이 폴더(lcompro/)에서 `docker compose up -d --build`.
+#
+# · 필수 환경값 셋이 빠지면 뜨지 않는다(값은 저장소 · 문서에 적지 않는다). 같은 폴더의 `.env` 나 서버의 환경 칸에 넣는다.
+# · 앞단(HTTPS 프록시) 뒤에 둔다 — LCOMPRO_ENV=prod 에서는 세션 쿠키가 HTTPS 에서만 간다.
+# · MES 와 **다른 서버**에 올린다. 같은 서버면 그 서버가 죽을 때 감시도 함께 죽는다.
+services:
+  lcompro:
+    build: .
+    restart: unless-stopped
+    environment:
+      LCOMPRO_TARGET_URL: ${LCOMPRO_TARGET_URL:?LCOMPRO_TARGET_URL 를 넣는다 (운영계 주소)}
+      LCOMPRO_ADMIN_PASSWORD: ${LCOMPRO_ADMIN_PASSWORD:?LCOMPRO_ADMIN_PASSWORD 를 넣는다 (12자 이상 — 기본 비밀번호는 없다)}
+      LCOMPRO_SESSION_SECRET: ${LCOMPRO_SESSION_SECRET:?LCOMPRO_SESSION_SECRET 를 넣는다 (32자 이상 난수)}
+      LCOMPRO_ADMIN_USER: ${LCOMPRO_ADMIN_USER:-operator}
+      LCOMPRO_ENV: ${LCOMPRO_ENV:-prod}
+      TZ: ${TZ:-Asia/Seoul}
+    ports:
+      - "${LCOMPRO_HOST_PORT:-8060}:8060"
+    volumes:
+      - lcompro-data:/app/data
+
+volumes:
+  lcompro-data:

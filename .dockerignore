@@ -1,0 +1,10 @@
+# 이미지에 넣지 않는 것 — 비밀(.env) · 로컬 가상환경 · 기록 · 테스트
+.env
+.env.*
+!.env.example
+.venv/
+.pytest_cache/
+**/__pycache__/
+*.pyc
+data/
+tests/

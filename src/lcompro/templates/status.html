@@ -11,6 +11,12 @@
   </p>
 </section>
 
+<section class="tiles">
+  <div class="card tile"><span class="tile-label">열린 사고</span><span class="tile-value">{{ open_count }}</span><a href="/incidents">사고·점검 보기</a></div>
+  <div class="card tile"><span class="tile-label">인증서</span><span class="tile-value">{{ cert }}</span></div>
+  <div class="card tile"><span class="tile-label">감시 공백 (24시간)</span><span class="tile-value">{{ gap }}</span></div>
+</section>
+
 <section class="card">
   <h2>가동률 <small>성공한 점검 ÷ 실제로 한 점검</small></h2>
   <dl class="figures">
@@ -30,6 +36,8 @@
     {% for p in chart.points %}<circle class="point" data-hour="{{ p.hour }}" data-ms="{{ p.ms }}" cx="{{ p.x }}" cy="{{ p.y }}" r="3"><title>{{ p.hour }} {{ p.ms }}ms</title></circle>{% endfor %}
   </svg>
   {% if not chart.points %}<p class="empty">미수집 — 최근 24시간에 성공한 점검이 없다</p>{% endif %}
+  <details class="values">
+  <summary>같은 값을 표로 보기 (시각별 점검 수 · 중앙값 · 최대)</summary>
   <div class="scroll">
     <table>
       <thead><tr><th scope="col">시각</th><th scope="col">점검 수</th><th scope="col">중앙값 ms</th><th scope="col">최대 ms</th></tr></thead>
@@ -45,12 +53,7 @@
       </tbody>
     </table>
   </div>
-</section>
-
-<section class="tiles">
-  <div class="card tile"><span class="tile-label">열린 사고</span><span class="tile-value">{{ open_count }}</span><a href="/incidents">사고·점검 보기</a></div>
-  <div class="card tile"><span class="tile-label">인증서</span><span class="tile-value">{{ cert }}</span></div>
-  <div class="card tile"><span class="tile-label">감시 공백 (24시간)</span><span class="tile-value">{{ gap }}</span></div>
+  </details>
 </section>
 
 <p class="card pending">배포 버전 · 오류 · 백업 · DB 용량 · 요청: {{ pending }}</p>
