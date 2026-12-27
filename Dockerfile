@@ -37,5 +37,6 @@ HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
   CMD ["/app/.venv/bin/python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8060/health', timeout=4).status == 200 else 1)"]
 
 # 워커는 하나 — 감시 스레드가 프로세스마다 뜬다(둘이 떠도 같은 5분 칸의 기록은 한 행이지만 점검 요청은 두 번 나간다)
-# --proxy-headers: 앞단 프록시 뒤에서 접속 IP 를 바로 읽어 로그인 잠금이 IP 별로 걸리게 한다
-CMD ["/app/.venv/bin/uvicorn", "--factory", "lcompro.web:create_app", "--host", "0.0.0.0", "--port", "8060", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# --proxy-headers: 앞단 프록시가 알려 주는 접속 IP 를 읽어 로그인 잠금이 IP 별로 걸리게 한다.
+# 믿을 프록시의 주소는 환경값 FORWARDED_ALLOW_IPS 로만 준다(기본 127.0.0.1) — 아무나 보낸 X-Forwarded-For 를 믿으면 잠금을 속일 수 있다.
+CMD ["/app/.venv/bin/uvicorn", "--factory", "lcompro.web:create_app", "--host", "0.0.0.0", "--port", "8060", "--proxy-headers"]

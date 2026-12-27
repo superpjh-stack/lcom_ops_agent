@@ -20,7 +20,8 @@
 <section class="card">
   <h2>가동률 <small>성공한 점검 ÷ 실제로 한 점검</small></h2>
   <dl class="figures">
-    {% for label, value in uptime %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    {% for label, value, n in uptime %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd>
+    <dd class="basis">점검 {{ n }}회</dd></div>{% endfor %}
   </dl>
 </section>
 

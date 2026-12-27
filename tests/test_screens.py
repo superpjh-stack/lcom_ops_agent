@@ -112,7 +112,7 @@ def test_report_page(app_at):
     client, store = app_at
     store.add_check(c(0, 0)); store.add_check(c(0, 5, up=False, ms=10000)); store.add_check(c(1, 0, ms=300))
     html = client.get("/reports/2026-12-27").text
-    assert "점검 3회 / 기대 169회" in html and "실패 1회" in html and "00:05~01:00 (55분)" in html
+    assert "점검 3회 / 기대 170회" in html and "실패 1회" in html and "00:05~01:00 (55분)" in html
     assert "미수집 (MES 운영 창구 없음 — 2단계)" in html and "감시 오류" not in html
     assert "점검 기록 없음 — 감시가 돌지 않았다" in client.get("/reports/2026-12-26").text
     assert client.get("/reports/not-a-date").status_code == 404

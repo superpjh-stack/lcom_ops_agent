@@ -14,8 +14,12 @@ services:
       LCOMPRO_ADMIN_USER: ${LCOMPRO_ADMIN_USER:-operator}
       LCOMPRO_ENV: ${LCOMPRO_ENV:-prod}
       TZ: ${TZ:-Asia/Seoul}
+      # 앞단 프록시가 컨테이너에 붙는 주소(보통 Docker 게이트웨이). 이 주소가 보낸 X-Forwarded-For 만 믿는다.
+      # 비워 두면 전달 헤더를 믿지 않는다 — 잠금은 걸리지만 프록시를 거친 모든 접속이 한 IP 로 보인다.
+      FORWARDED_ALLOW_IPS: ${LCOMPRO_PROXY_IPS:-127.0.0.1}
+      LCOMPRO_WATCH: ${LCOMPRO_WATCH:-1}
     ports:
-      - "${LCOMPRO_HOST_PORT:-8060}:8060"
+      - "127.0.0.1:${LCOMPRO_HOST_PORT:-8060}:8060"      # 평문 포트는 이 서버 안에서만 — 밖에는 HTTPS 앞단만 연다
     volumes:
       - lcompro-data:/app/data
 

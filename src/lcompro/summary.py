@@ -80,7 +80,7 @@ def daily(day: date, checks: list[dict], events: list[dict], open_now: dict[str,
     return {
         "day": day,
         "checks": len(checks),
-        "expected": int((until - start).total_seconds() // rules.INTERVAL_S),
+        "expected": math.ceil((until - start).total_seconds() / rules.INTERVAL_S),   # 시작된 5분 칸 수
         "failures": sum(1 for c in checks if not c["up"]),
         "median_ms": median_ms,
         "max_ms": max_ms,

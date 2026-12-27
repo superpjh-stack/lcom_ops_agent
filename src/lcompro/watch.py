@@ -21,7 +21,7 @@ def run_check(base: str, store: Store, *, now: datetime | None = None) -> tuple[
     if not store.add_check(obs):
         return obs, []                   # 같은 5분 칸을 이미 점검했다 — 판정을 두 번 하지 않는다
     findings = rules.evaluate(store.recent_checks(3))
-    open_now, events = rules.sync(store.open_incidents(), findings, obs["at"])
+    open_now, events = rules.sync(store.open_incidents(), findings, obs["at"], hold=rules.holds(obs))
     store.apply(open_now, events)
     return obs, events
 

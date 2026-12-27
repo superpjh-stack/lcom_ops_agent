@@ -124,9 +124,8 @@ def status_view(store: Store, now: datetime) -> dict:
         "last": None if last is None else {
             "when": hm(last["at"]) if kst(last["at"]).date() == kst(now).date() else mdhm(last["at"]),
             "text": f"응답 {last['ms']}ms" if last["up"] else f"실패 ({last['error']})"},
-        "uptime": [("오늘", percent(summary.uptime(since(today_start)))),
-                   ("7일", percent(summary.uptime(since(now - timedelta(days=7))))),
-                   ("30일", percent(summary.uptime(month)))],
+        "uptime": [(label, percent(summary.uptime(checks)), len(checks)) for label, checks in (
+            ("오늘", since(today_start)), ("7일", since(now - timedelta(days=7))), ("30일", month))],
         "rows": rows, "chart": chart(rows),
         "open_count": len(open_now), "cert": cert_text(last), "gap": gap_text,
         "pending": PENDING, "recent": recent,

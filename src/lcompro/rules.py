@@ -60,8 +60,27 @@ def evaluate(history: list[dict]) -> list[Finding]:
     return found
 
 
-def sync(open_now: dict[str, dict], findings: list[Finding], at: str) -> tuple[dict[str, dict], list[dict]]:
-    """열린 사고와 이번 판정을 맞춘다 — `(새 open, 이벤트)`. 같은 사고는 다시 열지 않는다."""
+def holds(last: dict) -> set[str]:
+    """방금 관측으로는 「해소됐다」 고 말할 수 없는 사고들 — 이것들은 판정에서 빠져도 닫지 않는다.
+
+    사고를 닫는 것은 증거다: 생존은 성공한 점검, 느림은 빠른 성공, 인증서는 읽어 낸 인증서.
+    감시가 한동안 꺼졌다 돌아와 「연속」 을 잇지 못하거나 인증서를 못 읽은 것은 해소가 아니다.
+    """
+    held: set[str] = set()
+    if not last["up"]:
+        held |= {"health-down", "health-slow"}
+    elif last["ms"] > SLOW_MS:
+        held.add("health-slow")
+    if last["cert_error"]:
+        held |= {"cert-expiry", "cert-check-failed"}
+    return held
+
+
+def sync(open_now: dict[str, dict], findings: list[Finding], at: str,
+         hold: set[str] | frozenset[str] = frozenset()) -> tuple[dict[str, dict], list[dict]]:
+    """열린 사고와 이번 판정을 맞춘다 — `(새 open, 이벤트)`. 같은 사고는 다시 열지 않는다.
+
+    `hold` 에 든 사고는 이번 판정에 없어도 닫지 않고 그대로 둔다."""
     result: dict[str, dict] = {}
     events: list[dict] = []
     for f in findings:
@@ -74,6 +93,10 @@ def sync(open_now: dict[str, dict], findings: list[Finding], at: str) -> tuple[d
         if old["level"] != f.level:
             events.append({"at": at, "type": "level", "key": f.key, "level": f.level, "text": f.text})
     for key, old in open_now.items():
-        if key not in result:
+        if key in result:
+            continue
+        if key in hold:
+            result[key] = {**old, "last_seen": at}
+        else:
             events.append({"at": at, "type": "closed", "key": key, "level": old["level"], "text": ""})
     return result, events

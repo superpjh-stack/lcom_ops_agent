@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import http.client
 import json
 import socket
 import ssl
@@ -23,6 +24,7 @@ def base_of(url: str) -> str:
     parts = urlsplit(url.strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("주소는 http:// 또는 https:// 로 시작하고 호스트가 있어야 한다")
+    parts.port   # 포트가 숫자가 아니거나 범위를 벗어나면 여기서 ValueError — 시작할 때 걸린다
     return f"{parts.scheme}://{parts.netloc.rsplit('@', 1)[-1]}"
 
 
@@ -36,7 +38,9 @@ def _classify(exc: BaseException) -> str:
 
 
 def probe_health(base: str, *, timeout: float = 10.0) -> tuple[bool, int, int, str]:
-    """`(up, status, ms, error)`. 200 이고 본문이 `{"ok": true}` 일 때만 up."""
+    """`(up, status, ms, error)`. 200 이고 본문이 `{"ok": true}` 일 때만 up.
+
+    `error`: "" · timeout · tls · connect · protocol(HTTP 가 아닌 답) · status(200 아님) · body(MES 의 답이 아님)."""
     request = urllib.request.Request(base + "/health", headers={"User-Agent": USER_AGENT})
     started = time.monotonic()
     status, body, error = 0, b"", ""
@@ -48,6 +52,8 @@ def probe_health(base: str, *, timeout: float = 10.0) -> tuple[bool, int, int, s
         status, error = exc.code, "status"
     except (OSError, urllib.error.URLError) as exc:
         error = _classify(exc)
+    except http.client.HTTPException:      # HTTP 가 아닌 답 · 중간에 끊긴 본문
+        error = "protocol"
     ms = int((time.monotonic() - started) * 1000)
     if error:
         return False, status, ms, error
