@@ -1,0 +1,79 @@
+"""판정 — 관측 기록에서 사고를 찾고, 열린 사고를 열고 닫는다. I/O 없는 순수 함수만.
+
+기준 수치는 가설이다(설계 §7.1). 2주 운영해 본 값으로 이 상수만 고친다.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+INTERVAL_S = 300        # 점검 간격
+STALE_S = 900           # 이보다 떨어진 관측은 「연속」 으로 잇지 않는다 · 이보다 오래 점검이 없으면 감시 공백
+SLOW_MS = 3000
+CERT_WARN_DAYS = 21
+CERT_CRIT_DAYS = 7
+
+DANGER, WARN = "위험", "주의"
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    key: str
+    level: str
+    text: str
+
+
+def _run(history: list[dict]) -> list[dict]:
+    """방금 관측에서 거슬러 올라가며 앞뒤 간격이 STALE_S 이하인 관측들 — 새 것이 앞."""
+    run = [history[-1]]
+    for older in reversed(history[:-1]):
+        gap = datetime.fromisoformat(run[-1]["at"]) - datetime.fromisoformat(older["at"])
+        if gap.total_seconds() > STALE_S:
+            break
+        run.append(older)
+    return run
+
+
+def evaluate(history: list[dict]) -> list[Finding]:
+    """`history` 는 오래된 것 → 방금 것. 지금 성립하는 사고를 전부 돌려준다."""
+    if not history:
+        return []
+    run = _run(history)
+    last = run[0]
+    found: list[Finding] = []
+
+    if last["status"] == 503:
+        found.append(Finding("health-down", DANGER, "/health 503"))
+    elif len(run) >= 2 and not any(o["up"] for o in run[:2]):
+        found.append(Finding("health-down", DANGER, f"/health 2회 연속 실패 ({last['error']})"))
+
+    if len(run) >= 3 and all(o["up"] and o["ms"] > SLOW_MS for o in run[:3]):
+        found.append(Finding("health-slow", WARN, f"/health 3회 연속 {SLOW_MS // 1000}초 초과 ({last['ms']}ms)"))
+
+    days = last["cert_days"]
+    if days is not None and days <= CERT_WARN_DAYS:
+        level = DANGER if days <= CERT_CRIT_DAYS else WARN
+        found.append(Finding("cert-expiry", level, f"인증서 만료까지 {days}일" if days >= 0 else f"인증서 만료 {-days}일 지남"))
+
+    if len(run) >= 2 and all(o["up"] and o["cert_error"] for o in run[:2]):
+        found.append(Finding("cert-check-failed", WARN, f"인증서 확인 2회 연속 실패 ({last['cert_error']})"))
+    return found
+
+
+def sync(open_now: dict[str, dict], findings: list[Finding], at: str) -> tuple[dict[str, dict], list[dict]]:
+    """열린 사고와 이번 판정을 맞춘다 — `(새 open, 이벤트)`. 같은 사고는 다시 열지 않는다."""
+    result: dict[str, dict] = {}
+    events: list[dict] = []
+    for f in findings:
+        old = open_now.get(f.key)
+        if old is None:
+            result[f.key] = {"key": f.key, "level": f.level, "text": f.text, "opened_at": at, "last_seen": at}
+            events.append({"at": at, "type": "opened", "key": f.key, "level": f.level, "text": f.text})
+            continue
+        result[f.key] = {**old, "level": f.level, "text": f.text, "last_seen": at}
+        if old["level"] != f.level:
+            events.append({"at": at, "type": "level", "key": f.key, "level": f.level, "text": f.text})
+    for key, old in open_now.items():
+        if key not in result:
+            events.append({"at": at, "type": "closed", "key": key, "level": old["level"], "text": ""})
+    return result, events
