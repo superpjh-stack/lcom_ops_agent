@@ -1,0 +1,46 @@
+/* 엘컴프로 — 색 · 간격은 전부 아래 토큰으로. 스크립트 없음. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #fff;
+  --ink: #1b2333;
+  --muted: #5b6475;
+  --line: #dde1e8;
+  --brand: #b3122e;          /* 엘컴화인 붉은색 (MES 와 같은 값) */
+  --brand-strong: #8f0d24;
+  --brand-soft: #fbe8eb;
+  --ok: #1d6b3c;      --ok-soft: #e2f2e7;
+  --warn: #8a5300;    --warn-soft: #fbefd9;
+  --danger: #a3112b;  --danger-soft: #fbe8eb;
+  --gap: #4a5568;     --gap-soft: #e8ebf0;
+  --radius: 10px;
+  --space: 16px;
+}
+* { box-sizing: border-box; }
+html { font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; font-size: 15px; }
+body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; }
+a { color: var(--brand); }
+h1 { font-size: 1.35rem; margin: 0 0 var(--space); }
+h2 { font-size: 1.05rem; margin: 0 0 12px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--space); padding: 10px var(--space);
+       background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; font-size: 1.1rem; color: var(--brand); text-decoration: none; }
+.top nav { display: flex; gap: 4px; flex: 1; }
+.top nav a { padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.top nav a[aria-current="page"] { background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
+.logout { margin: 0; }
+button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
+         background: var(--surface); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+main { max-width: 1120px; margin: 0 auto; padding: var(--space); }
+footer { max-width: 1120px; margin: 0 auto; padding: 0 var(--space) 24px; color: var(--muted); font-size: .85rem; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: var(--space); margin-bottom: var(--space); }
+.login { max-width: 360px; margin: 48px auto; }
+.login form { display: grid; gap: 12px; }
+.login label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; width: 100%; }
+.alert { background: var(--danger-soft); color: var(--danger); border-radius: 8px; padding: 8px 10px; margin: 0 0 12px; }

@@ -137,3 +137,19 @@ class Store:
             rows = db.execute(f"select {INCIDENT_COLUMNS} from incidents"
                               " order by closed_at is not null, id desc limit ?", (limit,)).fetchall()
         return [dict(r) for r in rows]
+
+    # ── 로그인 시도 ──
+    def add_login(self, at: str, ip: str, ok: bool) -> None:
+        with self._conn() as db:
+            db.execute("insert into logins (at, ip, ok) values (?, ?, ?)", (at, ip, int(ok)))
+
+    def failed_logins_since(self, ip: str, since: datetime) -> int:
+        with self._conn() as db:
+            return db.execute("select count(*) from logins where ip = ? and ok = 0 and at >= ?",
+                              (ip, iso(since))).fetchone()[0]
+
+    def logins(self, limit: int = 50) -> list[dict]:
+        """오래된 것 → 새 것."""
+        with self._conn() as db:
+            rows = db.execute("select at, ip, ok from logins order by id desc limit ?", (limit,)).fetchall()
+        return [{**dict(r), "ok": bool(r["ok"])} for r in reversed(rows)]

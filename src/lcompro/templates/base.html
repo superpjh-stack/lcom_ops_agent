@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}엘컴프로{% endblock %}</title>
+<link rel="stylesheet" href="/static/lcompro.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">엘컴프로</a>
+  {% if user %}
+  <nav aria-label="주 메뉴">
+    <a href="/"{% if current == 'status' %} aria-current="page"{% endif %}>서비스 상태</a>
+    <a href="/incidents"{% if current in ('incidents', 'report') %} aria-current="page"{% endif %}>사고·점검</a>
+  </nav>
+  <form method="post" action="/logout" class="logout"><button type="submit">로그아웃</button></form>
+  {% endif %}
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer>엘컴화인 MES 운영 에이전트 · 시각은 한국 시간</footer>
+</body>
+</html>
