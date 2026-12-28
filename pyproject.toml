@@ -9,6 +9,7 @@ dependencies = [
     "jinja2>=3.1",
     "python-multipart>=0.0.20",
     "itsdangerous>=2.2",
+    "anthropic>=2.25.0",
 ]
 
 [dependency-groups]

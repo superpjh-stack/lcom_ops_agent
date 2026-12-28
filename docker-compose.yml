@@ -18,6 +18,10 @@ services:
       # 비워 두면 전달 헤더를 믿지 않는다 — 잠금은 걸리지만 프록시를 거친 모든 접속이 한 IP 로 보인다.
       FORWARDED_ALLOW_IPS: ${LCOMPRO_PROXY_IPS:-127.0.0.1}
       LCOMPRO_WATCH: ${LCOMPRO_WATCH:-1}
+      # AI 분석 — 기본 꺼짐. 켜면 건의 제목 · 내용과 모은 근거가 Anthropic API 로 간다.
+      LCOMPRO_AI: ${LCOMPRO_AI:-0}
+      LCOMPRO_AI_MODEL: ${LCOMPRO_AI_MODEL:-claude-opus-5-6}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:${LCOMPRO_HOST_PORT:-8060}:8060"      # 평문 포트는 이 서버 안에서만 — 밖에는 HTTPS 앞단만 연다
     volumes:

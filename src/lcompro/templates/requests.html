@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}요청 · 엘컴프로{% endblock %}
+{% block main %}
+<h1>요청</h1>
+
+<section class="card">
+  <h2>요청 넣기 <small>넣으면 에이전트가 분류하고, 의도 확인을 받은 뒤 분석 리포트를 단다</small></h2>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/requests" class="form">
+    <label>제목 <input name="title" required maxlength="{{ limits[0] }}" value="{{ form.title }}"></label>
+    <label>내용 <textarea name="body" rows="4" maxlength="{{ limits[1] }}">{{ form.body }}</textarea></label>
+    <label>유형
+      <select name="kind">
+        <option value="">자동 분류</option>
+        {% for k in kinds %}<option value="{{ k }}"{% if k == form.kind %} selected{% endif %}>{{ k }}</option>{% endfor %}
+      </select>
+    </label>
+    <p class="notice">{% if ai_on %}{{ ai }} — 의도 확인에서 승인하면 이 건의 제목과 내용이 AI 모델(외부 서비스)로 간다. 고객명 · 개인정보는 적지 않는다.{% else %}{{ ai }}. 지금은 적은 내용이 엘컴프로 서버 밖으로 나가지 않는다. 나중에 AI 분석을 켜면 그때 분석하는 건의 제목과 내용이 AI 모델로 간다 — 닫힌 건은 보내지 않는다.{% endif %}</p>
+    <div class="actions"><button type="submit" class="primary">요청 넣기</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>들어온 요청 · 알람 <small>최근 200건</small></h2>
+  {% if rows %}
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">번호</th><th scope="col">들어온 곳</th><th scope="col">유형</th><th scope="col">제목</th><th scope="col">단계</th><th scope="col">누구 차례</th><th scope="col">들어온 시각</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><th scope="row"><a href="/requests/{{ r.key }}">{{ r.key }}</a></th><td>{{ r.source }}</td><td>{{ r.kind }}</td><td class="title">{{ r.title }}</td>
+        <td>{{ r.stage }}{% if r.outcome %} · {{ r.outcome }}{% endif %}</td><td>{{ r.turn or '—' }}</td><td>{{ r.created }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">아직 들어온 요청이 없다</p>{% endif %}
+</section>
+{% endblock %}

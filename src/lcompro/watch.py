@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 import traceback
+from collections.abc import Callable
 from datetime import datetime, timezone
 
 from . import probe, rules
@@ -27,8 +28,10 @@ def run_check(base: str, store: Store, *, now: datetime | None = None) -> tuple[
 
 
 class Watcher:
-    def __init__(self, base: str, store: Store, *, interval: float = rules.INTERVAL_S):
+    def __init__(self, base: str, store: Store, *, interval: float = rules.INTERVAL_S,
+                 on_events: Callable[[list[dict]], object] | None = None):
         self.base, self.store, self.interval = base, store, interval
+        self.on_events = on_events       # 점검할 때마다 부른다(이벤트가 없으면 빈 목록) — 에이전트가 장애 건을 만든다
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, name="lcompro-watch", daemon=True)
 
@@ -42,10 +45,16 @@ class Watcher:
     def alive(self) -> bool:
         return self._thread.is_alive()
 
+    def once(self) -> None:
+        """점검 한 번 — 이번에 생긴 사고 이벤트를 `on_events` 로 넘긴다. 없어도 부른다(놓친 사고를 그때 메운다)."""
+        _, events = run_check(self.base, self.store)
+        if self.on_events:
+            self.on_events(events)
+
     def _loop(self) -> None:
         while not self._stop.is_set():
             try:
-                run_check(self.base, self.store)
+                self.once()
             except Exception as exc:  # noqa: BLE001 — 한 바퀴의 실패로 감시를 멈추지 않는다
                 traceback.print_exc(file=sys.stderr)
                 try:

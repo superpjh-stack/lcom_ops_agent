@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}관제 · 엘컴프로{% endblock %}
+{% block main %}
+<h1>관제</h1>
+
+<section class="card state {{ 'state-warn' if waiting else 'state-ok' }}">
+  <p class="state-line"><span class="dot" aria-hidden="true"></span>
+    {% if waiting %}사람의 결정을 기다리는 일이 {{ waiting|length }}건 있어요{% else %}기다리는 결정이 없습니다{% endif %}</p>
+  <p class="state-meta">{{ step }} — 에이전트는 분석 리포트만 달고, 운영 시스템에 쓰지 않는다 <span class="sep">|</span> {{ ai }}</p>
+  {% if waiting %}
+  <ul class="log waiting">
+    {% for w in waiting %}<li><a href="/requests/{{ w.key }}">{{ w.key }}</a> <span class="badge badge-kind">{{ w.kind }}</span> {{ w.title }}
+      <span class="need">{{ w.waiting }} · {{ w.age }}째</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>오늘</h2>
+  <dl class="figures figures-4">
+    {% for label, value in figures %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+</section>
+
+<section class="card">
+  <h2>흐름 <small>건마다 에이전트 하나 · 일이 생길 때만 깨어나 한 턴 일하고 다시 잔다 · 모든 턴이 기록된다</small></h2>
+  {% if refresh %}<p class="working">에이전트가 일하는 중 — 이 화면은 5초마다 새로 고쳐진다</p>{% endif %}
+  <div class="board">
+    {% for col in columns %}
+    <section class="col{% if col.who == '사람' %} col-human{% endif %}" id="col-{{ col.stage }}" aria-label="{{ col.stage }}">
+      <h3>{{ col.stage }} <span class="count">{{ col.count }}</span>
+        {% if col.who %}<small>{{ col.who }} 차례</small>{% endif %}</h3>
+      {% for c in col.cards %}
+      <a class="ticket" data-key="{{ c.key }}" href="/requests/{{ c.key }}">
+        <span class="ticket-head"><strong>{{ c.key }}</strong>
+          <span class="badge {{ 'badge-danger' if c.source == '알람' else 'badge-kind' }}">{{ c.source }}</span>
+          <span class="badge badge-kind">{{ c.kind }}</span></span>
+        <span class="ticket-title">{{ c.title }}</span>
+        <span class="ticket-meta">{% if c.outcome %}{{ c.outcome }} · {% endif %}{{ c.created }} · {{ c.age }}</span>
+      </a>
+      {% else %}<p class="empty">없음</p>{% endfor %}
+      {% if col.stage == '완료' and col.count > col.cards|length %}<p class="empty">최근 {{ col.cards|length }}건만 — <a href="/requests">전체 보기</a></p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% if stuck %}
+  <h3 class="stuck-head">멈춤 <span class="count">{{ stuck|length }}</span> <small>에이전트가 세 번 실패해 사람을 기다린다</small></h3>
+  <ul class="log">{% for c in stuck %}<li><a href="/requests/{{ c.key }}">{{ c.key }}</a> {{ c.title }} <span class="need">{{ c.waiting }}</span></li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <details class="values">
+    <summary>유형별 자동화 수준 — 누가 무엇을 하는가</summary>
+    <p class="state-meta">지금은 도입 1단계라 어느 유형이든 에이전트는 분석 리포트까지만 한다. 「다음 단계」 칸은 아직 하지 않는 일이다.</p>
+    <div class="scroll"><table class="wrap">
+      <thead><tr><th scope="col">유형</th><th scope="col">지금 — 에이전트</th><th scope="col">지금 — 사람</th><th scope="col">다음 단계 — 에이전트 (아직 안 함)</th><th scope="col">다음 단계 — 사람</th><th scope="col">참고 문서의 초기 수준</th></tr></thead>
+      <tbody>{% for k in kinds %}
+        <tr><th scope="row">{{ k.name }}</th><td>분석 리포트만</td><td>{{ k.now_human }}</td><td>{{ k.agent }}</td><td>{{ k.human }}</td><td>{{ k.initial }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </details>
+</section>
+{% endblock %}

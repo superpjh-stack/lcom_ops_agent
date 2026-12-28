@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}엘컴프로{% endblock %}</title>
+{% if refresh %}<meta http-equiv="refresh" content="5">{% endif %}
 <link rel="stylesheet" href="/static/lcompro.css">
 </head>
 <body>
@@ -13,6 +14,8 @@
   <nav aria-label="주 메뉴">
     <a href="/"{% if current == 'status' %} aria-current="page"{% endif %}>서비스 상태</a>
     <a href="/incidents"{% if current in ('incidents', 'report') %} aria-current="page"{% endif %}>사고·점검</a>
+    <a href="/control"{% if current == 'control' %} aria-current="page"{% endif %}>관제</a>
+    <a href="/requests"{% if current in ('requests', 'request') %} aria-current="page"{% endif %}>요청</a>
   </nav>
   <form method="post" action="/logout" class="logout"><button type="submit">로그아웃</button></form>
   {% endif %}

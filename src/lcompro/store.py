@@ -5,12 +5,13 @@
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import rules
+from . import flow, rules
 
 SCHEMA = """
 create table if not exists checks (
@@ -33,8 +34,28 @@ create table if not exists logins (
     id integer primary key, at text not null, ip text not null, ok integer not null
 );
 create index if not exists logins_at on logins(at);
+create table if not exists tickets (
+    id integer primary key, key text unique, source text not null,
+    ref text unique,                     -- 알람이면 `사고 키@열린 시각` — 같은 사고로 건을 둘 만들지 않는다
+    kind text not null, title text not null, body text not null, requester text not null,
+    stage text not null, resume text not null default '', attempts integer not null default 0,
+    turns integer not null default 0, intent text not null default '', report text not null default '',
+    outcome text not null default '', note text not null default '',
+    created_at text not null, updated_at text not null, closed_at text
+);
+create index if not exists tickets_stage on tickets(stage);
+create table if not exists steps (            -- 실행 기록 — 덧붙이기만 한다
+    id integer primary key, ticket_id integer not null references tickets(id), at text not null,
+    actor text not null, stage text not null, action text not null, text text not null,
+    ok integer not null default 1, turn integer not null default 0,
+    tokens_in integer not null default 0, tokens_out integer not null default 0, cost_usd real
+);
+create index if not exists steps_ticket on steps(ticket_id);
+create index if not exists steps_at on steps(at);
 """
 
+TICKET_FIELDS = ("kind", "stage", "resume", "attempts", "turns", "intent", "report", "outcome", "note",
+                 "updated_at", "closed_at")
 CHECK_COLUMNS = "at, up, status, ms, error, cert_days, cert_error"
 EVENT_COLUMNS = "at, type, key, level, text"
 INCIDENT_COLUMNS = "key, level, text, opened_at, last_seen, closed_at"
@@ -46,6 +67,10 @@ def iso(moment: datetime) -> str:
 
 def _check(row: sqlite3.Row) -> dict:
     return {**dict(row), "up": bool(row["up"])}
+
+
+def _ticket(row: sqlite3.Row) -> dict:
+    return {**dict(row), "report": json.loads(row["report"]) if row["report"] else ""}
 
 
 class Store:
@@ -159,3 +184,86 @@ class Store:
         with self._conn() as db:
             rows = db.execute("select at, ip, ok from logins order by id desc limit ?", (limit,)).fetchall()
         return [{**dict(r), "ok": bool(r["ok"])} for r in reversed(rows)]
+
+    # ── 요청(건) · 실행 기록 ──
+    def add_ticket(self, *, source: str, kind: str, title: str, body: str, requester: str, at: str,
+                   ref: str | None = None) -> dict | None:
+        """새 건을 「접수」 로 넣는다. 같은 `ref`(같은 사고)가 이미 있으면 넣지 않고 None."""
+        with self._conn() as db:
+            try:
+                cur = db.execute(
+                    "insert into tickets (source, ref, kind, title, body, requester, stage, created_at, updated_at)"
+                    " values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (source, ref, kind, title, body, requester, flow.RECEIVED, at, at))
+            except sqlite3.IntegrityError:
+                return None
+            db.execute("update tickets set key = ? where id = ?", (f"LP-{cur.lastrowid}", cur.lastrowid))
+        return self.ticket(f"LP-{cur.lastrowid}")
+
+    def ticket(self, key: str) -> dict | None:
+        with self._conn() as db:
+            row = db.execute("select * from tickets where key = ?", (key,)).fetchone()
+        return _ticket(row) if row else None
+
+    def update_ticket(self, key: str, **fields) -> None:
+        unknown = set(fields) - set(TICKET_FIELDS)
+        if unknown:
+            raise ValueError(f"고칠 수 없는 칸: {sorted(unknown)}")
+        if "report" in fields and not isinstance(fields["report"], str):
+            fields["report"] = json.dumps(fields["report"], ensure_ascii=False)
+        sets = ", ".join(f"{name} = ?" for name in fields)
+        with self._conn() as db:
+            db.execute(f"update tickets set {sets} where key = ?", (*fields.values(), key))
+
+    def tickets(self, *, stages: tuple[str, ...] | None = None, limit: int = 200) -> list[dict]:
+        """새 것 먼저."""
+        where, args = "", []
+        if stages:
+            where = f" where stage in ({', '.join('?' * len(stages))})"
+            args = list(stages)
+        with self._conn() as db:
+            rows = db.execute(f"select * from tickets{where} order by id desc limit ?", (*args, limit)).fetchall()
+        return [_ticket(r) for r in rows]
+
+    def agent_queue(self) -> list[dict]:
+        """에이전트가 한 턴 일할 차례인 건 — 알람이 먼저, 그다음 들어온 순."""
+        marks = ", ".join("?" * len(flow.AGENT_STAGES))
+        with self._conn() as db:
+            rows = db.execute(f"select * from tickets where stage in ({marks}) order by source = ? desc, id",
+                              (*flow.AGENT_STAGES, flow.ALARM_SOURCE)).fetchall()
+        return [_ticket(r) for r in rows]
+
+    def latest_ticket_for_incident(self, incident_key: str) -> dict | None:
+        """그 사고로 만든 건 중 가장 새 것 — 닫힌 건이어도 돌려준다. 키는 글자 그대로 맞춘다."""
+        prefix = incident_key + "@"
+        with self._conn() as db:
+            row = db.execute("select * from tickets where substr(ref, 1, ?) = ? order by id desc limit 1",
+                             (len(prefix), prefix)).fetchone()
+        return _ticket(row) if row else None
+
+    def add_step(self, key: str, *, at: str, actor: str, stage: str, action: str, text: str, ok: bool = True,
+                 turn: int = 0, tokens_in: int = 0, tokens_out: int = 0, cost_usd: float | None = None) -> None:
+        with self._conn() as db:
+            db.execute(
+                "insert into steps (ticket_id, at, actor, stage, action, text, ok, turn, tokens_in, tokens_out, cost_usd)"
+                " select id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? from tickets where key = ?",
+                (at, actor, stage, action, text, int(ok), turn, tokens_in, tokens_out, cost_usd, key))
+
+    def steps(self, key: str) -> list[dict]:
+        with self._conn() as db:
+            rows = db.execute(
+                "select s.at, s.actor, s.stage, s.action, s.text, s.ok, s.turn, s.tokens_in, s.tokens_out, s.cost_usd"
+                " from steps s join tickets t on t.id = s.ticket_id where t.key = ? order by s.id", (key,)).fetchall()
+        return [{**dict(r), "ok": bool(r["ok"])} for r in rows]
+
+    def usage_since(self, since: datetime) -> dict:
+        """에이전트가 돈 턴 수와 AI 사용량. 비용을 적은 기록이 하나도 없으면 `cost_usd` 는 None.
+        `unpriced` 는 토큰은 썼는데 단가를 몰라 비용을 못 적은 기록의 수다."""
+        with self._conn() as db:
+            row = db.execute(
+                "select count(distinct case when turn > 0 then ticket_id || ':' || turn end) as turns,"
+                " coalesce(sum(tokens_in), 0) as tokens_in, coalesce(sum(tokens_out), 0) as tokens_out,"
+                " sum(cost_usd) as cost_usd,"
+                " coalesce(sum(tokens_in + tokens_out > 0 and cost_usd is null), 0) as unpriced"
+                " from steps where at >= ?", (iso(since),)).fetchone()
+        return dict(row)

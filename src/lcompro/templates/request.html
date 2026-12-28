@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ t.key }} · 엘컴프로{% endblock %}
+{% block main %}
+<h1>{{ t.key }} <span class="badge {{ 'badge-danger' if t.source == '알람' else 'badge-kind' }}">{{ t.source }}</span>
+  <span class="badge badge-kind">{{ t.kind }}</span></h1>
+<p class="lead">{{ t.title }}</p>
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+<section class="card">
+  <ol class="flow" aria-label="진행 단계">
+    {% for s in stepper %}<li class="flow-{{ s.state }}{% if s.who == '사람' %} flow-human{% endif %}"{% if s.state == 'now' %} aria-current="step"{% endif %}>
+      <span class="flow-name">{{ s.stage }}</span>{% if s.label %}<small>{{ s.label }}</small>{% endif %}</li>{% endfor %}
+  </ol>
+  {% if t.stage == '완료' %}<p class="state-meta">완료 {{ t.closed }} · {{ t.outcome }}{% if t.note %} — {{ t.note }}{% endif %}</p>{% endif %}
+  {% if refresh %}<p class="working">에이전트가 일하는 중 — 이 화면은 5초마다 새로 고쳐진다</p>{% endif %}
+</section>
+
+{% if t.stage == '의도 확인' %}
+<section class="card gate">
+  <h2>사람의 결정을 기다린다 — 의도 확인</h2>
+  <p>{{ t.intent }}</p>
+  {% if ai_on %}<p class="notice">AI 분석이 켜져 있다 — 승인하면 이 건의 제목과 내용이 AI 모델(외부 서비스)로 간다. 다른 건의 글은 가지 않는다.</p>{% endif %}
+  <form method="post" action="/requests/{{ t.key }}/intent" class="form">
+    <label>유형 (틀렸으면 고친다)
+      <select name="kind">{% for k in kinds %}<option value="{{ k }}"{% if k == t.kind_value %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+    </label>
+    <div class="actions"><button type="submit" class="primary" name="decision" value="approve">승인 — 분석 시작</button></div>
+  </form>
+  <form method="post" action="/requests/{{ t.key }}/intent" class="form form-second">
+    <label>반려 사유 <input name="note" maxlength="{{ note_max }}"></label>
+    <div class="actions"><button type="submit" name="decision" value="reject">반려 — 분석하지 않고 닫기</button></div>
+  </form>
+</section>
+{% elif t.stage == '사람 처리' %}
+<section class="card gate">
+  <h2>사람의 결정을 기다린다 — 처리하고 닫기</h2>
+  <p>아래 분석을 보고 처리한 뒤, 무엇을 했는지 적고 닫는다. 적은 내용은 다음 분석의 「비슷한 과거 요청」 이 된다(엘컴프로 안에서만 쓰고, AI 모델로 보내지 않는다).</p>
+  <form method="post" action="/requests/{{ t.key }}/close" class="form">
+    <label>처리 결과
+      <select name="outcome">{% for o in outcomes %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
+    </label>
+    <label>한 일 · 원인 <input name="note" maxlength="{{ note_max }}"></label>
+    <div class="actions"><button type="submit" class="primary">닫기</button></div>
+  </form>
+</section>
+{% elif t.stage == '멈춤' %}
+<section class="card gate">
+  <h2>사람의 결정을 기다린다 — 에이전트가 멈췄다</h2>
+  <p>에이전트가 같은 단계에서 세 번 실패했다. 아래 실행 기록의 「턴 실패」 를 보고, 원인을 없앤 뒤 다시 시킨다.</p>
+  <form method="post" action="/requests/{{ t.key }}/retry" class="form">
+    <div class="actions"><button type="submit" class="primary">다시 시키기</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% if t.body %}
+<section class="card">
+  <h2>요청 내용 <small>{{ t.requester }} · {{ t.created }}</small></h2>
+  <p class="body">{{ t.body }}</p>
+</section>
+{% endif %}
+
+{% if t.report %}
+<section class="card">
+  <h2>분석 리포트 <small>{{ t.report.mode }}</small></h2>
+  <div class="report-grid">
+    {% for s in t.report.sections %}
+    <section><h3>{{ s.title }}</h3><ul>{% for line in s.lines %}<li>{{ line }}</li>{% endfor %}</ul></section>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>실행 기록 <small>에이전트 턴 {{ totals.turns }}회 · 토큰(입력 / 출력) {{ totals.tokens }} · 비용 {{ totals.cost }}</small></h2>
+  <div class="scroll"><table class="steps">
+    <thead><tr><th scope="col">시각</th><th scope="col">누가</th><th scope="col">단계</th><th scope="col">한 일</th><th scope="col">내용</th><th scope="col">토큰</th><th scope="col">비용</th></tr></thead>
+    <tbody>{% for s in steps %}
+      <tr{% if not s.ok %} class="failed"{% endif %}><td>{{ s.when }}</td><td>{{ s.actor }}</td><td>{{ s.stage }}</td><td>{{ s.action }}</td><td class="text">{{ s.text }}</td><td>{{ s.tokens }}</td><td>{{ s.cost }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

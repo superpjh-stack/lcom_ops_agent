@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 
-from . import summary
+from . import flow, summary
 from .store import Store
 
 MISSING = "미수집"
@@ -128,6 +128,7 @@ def status_view(store: Store, now: datetime) -> dict:
             ("오늘", since(today_start)), ("7일", since(now - timedelta(days=7))), ("30일", month))],
         "rows": rows, "chart": chart(rows),
         "open_count": len(open_now), "cert": cert_text(last), "gap": gap_text,
+        "waiting_count": len(store.tickets(stages=flow.HUMAN_STAGES)),
         "pending": PENDING, "recent": recent,
     }
 
@@ -186,4 +187,107 @@ def report_view(store: Store, day_text: str, now: datetime) -> dict | None:
         "gaps": [f"{clock(a)}~{clock(b, True)} ({m}분)" for a, b, m in d["gaps"]],
         "events": [{"when": hm(e["at"]), "text": event_line(e)} for e in d["events"] if e["type"] != "watch-error"],
         "prev": (day - timedelta(days=1)).isoformat(), "next": (day + timedelta(days=1)).isoformat(),
+    }
+
+
+# ── 관제 · 요청 ──
+DONE_SHOWN = 8
+TITLE_MAX, BODY_MAX, NOTE_MAX = 120, 4000, 500
+
+
+def ai_label(on: bool, model: str) -> str:
+    return f"AI 분석 켜짐 ({model})" if on else "AI 분석 꺼짐 — 규칙 기반 분석만 한다"
+
+
+def money(cost: float | None, tokens: int, *, partial: bool = False) -> str:
+    """`partial` — 토큰을 쓴 기록 중 단가를 모르는 것이 있다. 적은 합계는 실제보다 적다."""
+    if cost is not None:
+        return f"${cost:.4f} 이상 (일부 단가 모름)" if partial else f"${cost:.4f}"
+    return "미확정 (단가 모름)" if tokens else "—"
+
+
+def _card(t: dict, now: datetime) -> dict:
+    return {"key": t["key"], "kind": t["kind"] or "분류 전", "title": t["title"], "source": t["source"],
+            "stage": t["stage"], "age": duration(t["created_at"], t["closed_at"] or now),
+            "created": mdhm(t["created_at"]), "waiting": flow.WAITING_FOR.get(t["stage"], ""),
+            "outcome": t["outcome"], "turn": flow.whose_turn(t["stage"])}
+
+
+def control_view(store: Store, now: datetime, *, ai_on: bool, ai_model: str) -> dict:
+    tickets = store.tickets(limit=500)
+    today_start, _ = summary.day_bounds(now.astimezone(summary.KST).date())
+    usage = store.usage_since(today_start)
+    waiting = [_card(t, now) for t in reversed(tickets) if t["stage"] in flow.HUMAN_STAGES]     # 오래 기다린 것 먼저
+    columns = []
+    for stage in flow.BOARD:
+        cards = [_card(t, now) for t in tickets if t["stage"] == stage]
+        columns.append({"stage": stage, "count": len(cards), "who": flow.whose_turn(stage),
+                        "cards": cards[:DONE_SHOWN] if stage == flow.DONE else cards})
+    tokens = usage["tokens_in"] + usage["tokens_out"]
+    spent = f"{tokens:,} 토큰 · {money(usage['cost_usd'], tokens, partial=bool(usage['unpriced']))}"
+    if not ai_on:                                        # 오늘 켰다가 끈 날에도 쓴 것은 보인다
+        spent = f"{spent} (지금은 꺼짐)" if tokens else "꺼짐"
+    return {
+        "waiting": waiting,
+        "stuck": [_card(t, now) for t in tickets if t["stage"] == flow.STUCK],
+        "columns": columns,
+        "figures": [("열린 건", sum(1 for t in tickets if t["stage"] != flow.DONE)),
+                    ("오늘 접수", sum(1 for t in tickets if kst(t["created_at"]) >= today_start)),
+                    ("오늘 에이전트 턴", usage["turns"]),
+                    ("오늘 AI 사용", spent)],
+        "ai": ai_label(ai_on, ai_model), "step": flow.STEP, "kinds": list(flow.KINDS.values()),
+        "refresh": any(t["stage"] in flow.AGENT_STAGES for t in tickets),
+    }
+
+
+def requests_view(store: Store, now: datetime, *, ai_on: bool, ai_model: str, error: str = "",
+                  form: dict | None = None) -> dict:
+    return {"rows": [_card(t, now) for t in store.tickets(limit=200)], "kinds": flow.REQUEST_KINDS,
+            "ai_on": ai_on, "ai": ai_label(ai_on, ai_model), "error": error,
+            "form": form or {"title": "", "body": "", "kind": ""}, "limits": (TITLE_MAX, BODY_MAX)}
+
+
+def _stepper(t: dict) -> list[dict]:
+    """단계 띠 — 지나온 단계 · 지금 단계 · 남은 단계, 그리고 이 건이 거치지 않은 단계."""
+    at_stage = flow.BOARD.index(t["resume"] if t["stage"] == flow.STUCK else t["stage"])
+    gate = flow.BOARD.index(flow.INTENT)
+    done = t["stage"] == flow.DONE
+    items = []
+    for i, stage in enumerate(flow.BOARD):
+        state, label = "todo", flow.whose_turn(stage)
+        if not t["intent"] and i == gate and at_stage > gate:
+            state, label = "skip", "건너뜀 (알람)"                    # 알람 건은 의도 확인을 건너뛴다
+        elif done and t["outcome"] == "반려" and gate < i < at_stage:
+            state, label = "skip", "하지 않음 (반려)"                  # 의도 확인에서 반려한 건은 분석하지 않았다
+        elif i < at_stage or done:
+            state = "done"
+        elif i == at_stage:
+            state = "now"
+        items.append({"stage": stage, "who": flow.whose_turn(stage), "state": state, "label": label})
+    return items
+
+
+def request_view(store: Store, key: str, now: datetime, *, error: str = "", ai_on: bool = False) -> dict | None:
+    t = store.ticket(key)
+    if t is None:
+        return None
+    steps = store.steps(key)
+    tokens_in, tokens_out = sum(s["tokens_in"] for s in steps), sum(s["tokens_out"] for s in steps)
+    costs = [s["cost_usd"] for s in steps if s["cost_usd"] is not None]
+    unpriced = any(s["cost_usd"] is None and s["tokens_in"] + s["tokens_out"] for s in steps)
+    return {
+        "t": {**_card(t, now), "body": t["body"], "requester": t["requester"], "intent": t["intent"],
+              "note": t["note"], "report": t["report"], "kind_value": t["kind"],
+              "closed": mdhm(t["closed_at"]) if t["closed_at"] else ""},
+        "stepper": _stepper(t),
+        "steps": [{"when": mdhm(s["at"]), "actor": s["actor"], "stage": s["stage"], "action": s["action"],
+                   "text": s["text"], "ok": s["ok"],
+                   "tokens": f"{s['tokens_in']:,} / {s['tokens_out']:,}" if s["tokens_in"] or s["tokens_out"] else "",
+                   "cost": money(s["cost_usd"], s["tokens_in"] + s["tokens_out"]) if s["tokens_in"] or s["tokens_out"] else ""}
+                  for s in steps],
+        "totals": {"turns": t["turns"], "tokens": f"{tokens_in:,} / {tokens_out:,}",
+                   "cost": money(sum(costs) if costs else None, tokens_in + tokens_out, partial=unpriced)},
+        "kinds": flow.REQUEST_KINDS, "outcomes": flow.OUTCOMES, "note_max": NOTE_MAX, "error": error,
+        "ai_on": ai_on,
+        "refresh": t["stage"] in flow.AGENT_STAGES and not error,    # 오류 화면(POST 의 답)은 새로 고치지 않는다
     }

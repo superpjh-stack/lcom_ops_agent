@@ -15,6 +15,7 @@
   <div class="card tile"><span class="tile-label">열린 사고</span><span class="tile-value">{{ open_count }}</span><a href="/incidents">사고·점검 보기</a></div>
   <div class="card tile"><span class="tile-label">인증서</span><span class="tile-value">{{ cert }}</span></div>
   <div class="card tile"><span class="tile-label">감시 공백 (24시간)</span><span class="tile-value">{{ gap }}</span></div>
+  <div class="card tile"><span class="tile-label">결정 대기</span><span class="tile-value">{{ waiting_count }}건</span><a href="/control">관제 보기</a></div>
 </section>
 
 <section class="card">
@@ -57,7 +58,7 @@
   </details>
 </section>
 
-<p class="card pending">배포 버전 · 오류 · 백업 · DB 용량 · 요청: {{ pending }}</p>
+<p class="card pending">배포 버전 · 오류 · 백업 · DB 용량: {{ pending }}</p>
 
 <section class="card">
   <h2>엘컴프로가 최근 한 일</h2>
