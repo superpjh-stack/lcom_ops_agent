@@ -7,9 +7,10 @@
   <h2>열린 사고</h2>
   {% if open %}
   <div class="scroll"><table>
-    <thead><tr><th scope="col">수준</th><th scope="col">사고</th><th scope="col">내용</th><th scope="col">열린 시각</th><th scope="col">지속</th></tr></thead>
+    <thead><tr><th scope="col">수준</th><th scope="col">사고</th><th scope="col">내용</th><th scope="col">열린 시각</th><th scope="col">지속</th><th scope="col">장애 건</th></tr></thead>
     <tbody>{% for i in open %}
-      <tr><td><span class="badge badge-{{ 'danger' if i.level == '위험' else 'warn' }}">{{ i.level }}</span></td><td>{{ i.key }}</td><td>{{ i.text }}</td><td>{{ i.opened }}</td><td>{{ i.duration }}</td></tr>
+      <tr><td><span class="badge badge-{{ 'danger' if i.level == '위험' else 'warn' }}">{{ i.level }}</span></td><td>{{ i.key }}</td><td>{{ i.text }}</td><td>{{ i.opened }}</td><td>{{ i.duration }}</td>
+        <td>{% if i.ticket %}<a href="/requests/{{ i.ticket }}">{{ i.ticket }}</a>{% else %}없음{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
   {% else %}<p class="empty">열린 사고 없음</p>{% endif %}
@@ -19,9 +20,10 @@
   <h2>사고 이력 <small>최근 50건</small></h2>
   {% if closed %}
   <div class="scroll"><table>
-    <thead><tr><th scope="col">수준</th><th scope="col">사고</th><th scope="col">내용</th><th scope="col">열린 시각</th><th scope="col">닫힌 시각</th><th scope="col">지속</th></tr></thead>
+    <thead><tr><th scope="col">수준</th><th scope="col">사고</th><th scope="col">내용</th><th scope="col">열린 시각</th><th scope="col">닫힌 시각</th><th scope="col">지속</th><th scope="col">장애 건</th></tr></thead>
     <tbody>{% for i in closed %}
-      <tr><td>{{ i.level }}</td><td>{{ i.key }}</td><td>{{ i.text }}</td><td>{{ i.opened }}</td><td>{{ i.closed }}</td><td>{{ i.duration }}</td></tr>
+      <tr><td>{{ i.level }}</td><td>{{ i.key }}</td><td>{{ i.text }}</td><td>{{ i.opened }}</td><td>{{ i.closed }}</td><td>{{ i.duration }}</td>
+        <td>{% if i.ticket %}<a href="/requests/{{ i.ticket }}">{{ i.ticket }}</a>{% else %}없음{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
   {% else %}<p class="empty">닫힌 사고 없음</p>{% endif %}

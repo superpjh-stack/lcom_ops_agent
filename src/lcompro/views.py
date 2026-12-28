@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
+from statistics import median
 
-from . import flow, summary
+from . import flow, rules, summary
 from .store import Store
 
 MISSING = "미수집"
@@ -40,7 +41,10 @@ def mdhm(value: str | datetime) -> str:
 
 
 def duration(start: str | datetime, end: str | datetime) -> str:
-    minutes = max(0, int((kst(end) - kst(start)).total_seconds() // 60))
+    return span(max(0, int((kst(end) - kst(start)).total_seconds() // 60)))
+
+
+def span(minutes: int) -> str:
     days, rest = divmod(minutes, 1440)
     hours, mins = divmod(rest, 60)
     if days:
@@ -100,6 +104,43 @@ def chart(rows: list[dict]) -> dict:
     }
 
 
+HELD = "판정 보류"       # 방금 관측으로는 괜찮다고 말할 수 없다 — 실패 1회째 · 답이 없어 응답 시간을 못 잼 · 인증서를 못 읽음
+WATCH_CSS = {"정상": "ok", rules.WARN: "warn", rules.DANGER: "danger", "감시 공백": "gap", MISSING: "none", HELD: "gap"}
+
+
+def watches(store: Store, last: dict | None, open_now: dict[str, dict], hour: list[dict], now: datetime) -> list[dict]:
+    """감시 항목마다 지금 값과 지금 상태 — 점검이 없으면 미수집, 점검이 오래됐으면 정상이 아니라 감시 공백."""
+    stale = last is not None and (now - kst(last["at"])).total_seconds() > rules.STALE_S
+    values: dict[str, str] = {}
+    if last is not None:
+        failing = 0
+        for c in reversed(store.recent_checks(50)):
+            if c["up"]:
+                break
+            failing += 1
+        slowest = max((c["ms"] for c in hour if c["up"]), default=None)
+        hour_text = MISSING if slowest is None else f"{slowest}ms"
+        values = {
+            "health-down": f"응답 {last['ms']}ms" if last["up"] else f"실패 ({last['error']}) · 연속 {failing}회",
+            "health-slow": (f"방금 {last['ms']}ms" if last["up"] else "실패 중이라 잴 수 없다") + f" · 최근 1시간 최대 {hour_text}",
+            "cert-expiry": cert_text(last),
+            "cert-check-failed": "확인됨" if last["cert_days"] is not None else cert_text(last),
+            rules.GAP: f"마지막 점검 {span(int((now - kst(last['at'])).total_seconds() // 60))} 전",
+        }
+    held = rules.holds(last) if last is not None else set()
+    rows = []
+    for w in rules.CATALOG:
+        incident = open_now.get(w.key)
+        state = (MISSING if last is None else "감시 공백" if stale else incident["level"] if incident
+                 else HELD if w.key in held else "정상")
+        ticket = store.ticket_by_ref(f"{w.key}@{incident['opened_at']}") if incident else None
+        rows.append({"key": w.key, "name": w.name, "looks_at": w.looks_at, "basis": w.basis, "level": w.level,
+                     "runbook": w.runbook, "value": values.get(w.key, MISSING), "state": state, "state_css": WATCH_CSS[state],
+                     "since": mdhm(incident["opened_at"]) if incident else "", "ticket": ticket["key"] if ticket else "",
+                     "makes_ticket": w.key != rules.GAP})
+    return rows
+
+
 def status_view(store: Store, now: datetime) -> dict:
     last = store.last_check()
     open_now = store.open_incidents()
@@ -129,15 +170,22 @@ def status_view(store: Store, now: datetime) -> dict:
         "rows": rows, "chart": chart(rows),
         "open_count": len(open_now), "cert": cert_text(last), "gap": gap_text,
         "waiting_count": len(store.tickets(stages=flow.HUMAN_STAGES)),
+        "watches": watches(store, last, open_now, since(now - timedelta(hours=1)), now),
+        "interval": f"{rules.INTERVAL_S // 60}분마다",
         "pending": PENDING, "recent": recent,
     }
 
 
 def incidents_view(store: Store, now: datetime) -> dict:
     rows = store.incidents(50)
-    opened = [{**i, "opened": mdhm(i["opened_at"]), "duration": duration(i["opened_at"], now)}
+
+    def ticket_of(i: dict) -> str:                       # 그 사고로 만든 장애 건
+        ticket = store.ticket_by_ref(f"{i['key']}@{i['opened_at']}")
+        return ticket["key"] if ticket else ""
+
+    opened = [{**i, "opened": mdhm(i["opened_at"]), "duration": duration(i["opened_at"], now), "ticket": ticket_of(i)}
               for i in rows if i["closed_at"] is None]
-    closed = [{**i, "opened": mdhm(i["opened_at"]), "closed": mdhm(i["closed_at"]),
+    closed = [{**i, "opened": mdhm(i["opened_at"]), "closed": mdhm(i["closed_at"]), "ticket": ticket_of(i),
                "duration": duration(i["opened_at"], i["closed_at"])} for i in rows if i["closed_at"] is not None]
 
     first = store.first_check()
@@ -213,6 +261,61 @@ def _card(t: dict, now: datetime) -> dict:
             "outcome": t["outcome"], "turn": flow.whose_turn(t["stage"])}
 
 
+BASELINE_DAYS = 30
+INTAKE = "접수 · 분류"
+
+
+def lanes(tickets: list[dict], states: dict[str, dict[str, str]]) -> list[dict]:
+    """유형별 흐름 — 유형마다 걸음을 늘어놓고, 열린 건을 지금 서 있는 걸음에 놓는다.
+
+    사람이 처리 중인 건은 아직 표시하지 않은 첫 절차에, 절차를 다 표시한 건은 「닫기」 에 선다.
+    """
+    out = []
+    for kind in flow.KINDS.values():
+        mine = [t for t in tickets if t["kind"] == kind.name]
+        at: dict[str, list[str]] = {}
+        stuck = []
+        for t in reversed(mine):                         # 오래된 것 먼저
+            stage = t["stage"]
+            if stage == flow.DONE:
+                continue
+            if stage == flow.STUCK:
+                stuck.append(t["key"])
+                stage = t["resume"]
+            if stage == flow.HUMAN:
+                left = flow.tasks_left(kind.name, states.get(t["key"], {}))
+                name = left[0].name if left else flow.CLOSING
+            else:
+                name = INTAKE if stage == flow.RECEIVED else stage
+            at.setdefault(name, []).append(t["key"])
+        head = [(INTAKE, "에이전트")] + ([] if kind.name == flow.ALARM else [(flow.INTENT, "사람")]) + [(flow.ANALYSIS, "에이전트")]
+        nodes = [{"name": name, "who": who, "later": "", "optional": False} for name, who in head]
+        nodes += [{"name": task.name, "who": "사람", "later": task.later, "optional": task.optional} for task in kind.tasks]
+        nodes += [{"name": flow.CLOSING, "who": "사람", "later": "", "optional": False},
+                  {"name": flow.DONE, "who": "", "later": "", "optional": False}]
+        for node in nodes:
+            node["tickets"] = at.get(node["name"], [])
+        nodes[-1]["count"] = sum(1 for t in mine if t["stage"] == flow.DONE)
+        out.append({"kind": kind.name, "open": sum(1 for t in mine if t["stage"] != flow.DONE), "nodes": nodes,
+                    "stuck": stuck, "no_step": kind.no_step})
+    return out
+
+
+def baseline(tickets: list[dict], now: datetime) -> list[dict]:
+    """최근 30일 유형별 처리 현황 — 자동화할 유형을 고르기 전에 재는 기준선. 닫힌 건이 없으면 걸린 시간은 미수집."""
+    since = now - timedelta(days=BASELINE_DAYS)
+    rows = []
+    for kind in flow.KINDS:
+        mine = [t for t in tickets if t["kind"] == kind and kst(t["created_at"]) >= since]
+        closed = [t for t in mine if t["stage"] == flow.DONE]
+        took = [(kst(t["closed_at"]) - kst(t["created_at"])).total_seconds() // 60 for t in closed]
+        counts = [(o, sum(1 for t in closed if t["outcome"] == o)) for o in flow.OUTCOMES]
+        rows.append({"kind": kind, "received": len(mine), "closed": len(closed), "open": len(mine) - len(closed),
+                     "took": span(int(median(took))) if took else MISSING,
+                     "outcomes": " · ".join(f"{o} {n}" for o, n in counts if n) or "—"})
+    return rows
+
+
 def control_view(store: Store, now: datetime, *, ai_on: bool, ai_model: str) -> dict:
     tickets = store.tickets(limit=500)
     today_start, _ = summary.day_bounds(now.astimezone(summary.KST).date())
@@ -236,6 +339,9 @@ def control_view(store: Store, now: datetime, *, ai_on: bool, ai_model: str) -> 
                     ("오늘 에이전트 턴", usage["turns"]),
                     ("오늘 AI 사용", spent)],
         "ai": ai_label(ai_on, ai_model), "step": flow.STEP, "kinds": list(flow.KINDS.values()),
+        "lanes": lanes(tickets, store.task_states()), "baseline": baseline(tickets, now),
+        "baseline_days": BASELINE_DAYS,
+        "unsorted": [t["key"] for t in tickets if not t["kind"] and t["stage"] != flow.DONE],
         "refresh": any(t["stage"] in flow.AGENT_STAGES for t in tickets),
     }
 
@@ -267,11 +373,26 @@ def _stepper(t: dict) -> list[dict]:
     return items
 
 
+def _tasks(store: Store, t: dict) -> list[dict]:
+    """처리 절차 — 사람이 처리 중이거나, 분석을 거쳐 닫힌 건에만 있다."""
+    if t["stage"] != flow.HUMAN and not (t["stage"] == flow.DONE and t["report"]):
+        return []
+    marked = store.tasks_of(t["key"])
+    rows = []
+    for task in flow.KINDS[t["kind"]].tasks:
+        m = marked.get(task.key)
+        rows.append({"key": task.key, "name": task.name, "detail": task.detail, "later": task.later,
+                     "optional": task.optional, "state": m["state"] if m else "", "by": m["by"] if m else "",
+                     "when": mdhm(m["at"]) if m else "", "note": m["note"] if m else ""})
+    return rows
+
+
 def request_view(store: Store, key: str, now: datetime, *, error: str = "", ai_on: bool = False) -> dict | None:
     t = store.ticket(key)
     if t is None:
         return None
     steps = store.steps(key)
+    tasks = _tasks(store, t)
     tokens_in, tokens_out = sum(s["tokens_in"] for s in steps), sum(s["tokens_out"] for s in steps)
     costs = [s["cost_usd"] for s in steps if s["cost_usd"] is not None]
     unpriced = any(s["cost_usd"] is None and s["tokens_in"] + s["tokens_out"] for s in steps)
@@ -280,6 +401,8 @@ def request_view(store: Store, key: str, now: datetime, *, error: str = "", ai_o
               "note": t["note"], "report": t["report"], "kind_value": t["kind"],
               "closed": mdhm(t["closed_at"]) if t["closed_at"] else ""},
         "stepper": _stepper(t),
+        "tasks": tasks, "tasks_left": sum(1 for k in tasks if not k["state"] and not k["optional"]),
+        "left_word": flow.LEFT, "task_states": flow.TASK_STATES,
         "steps": [{"when": mdhm(s["at"]), "actor": s["actor"], "stage": s["stage"], "action": s["action"],
                    "text": s["text"], "ok": s["ok"],
                    "tokens": f"{s['tokens_in']:,} / {s['tokens_out']:,}" if s["tokens_in"] or s["tokens_out"] else "",

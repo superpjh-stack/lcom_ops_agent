@@ -19,6 +19,20 @@
 </section>
 
 <section class="card">
+  <h2>감시 항목 <small>{{ interval }} · 운영계에는 /health 읽기 한 번과 TLS 확인 한 번만 보낸다 · 기준 수치는 가설</small></h2>
+  <div class="scroll"><table class="wrap watches">
+    <thead><tr><th scope="col">항목</th><th scope="col">무엇을 보는가</th><th scope="col">사고가 되는 기준</th><th scope="col">지금 값</th><th scope="col">지금 상태</th><th scope="col">사고가 열리면</th></tr></thead>
+    <tbody>{% for w in watches %}
+      <tr><th scope="row">{{ w.name }}<small class="code">{{ w.key }}</small></th><td>{{ w.looks_at }}</td>
+        <td>{{ w.basis }}<small class="code">수준: {{ w.level }}</small></td><td>{{ w.value }}</td>
+        <td><span class="badge badge-{{ w.state_css }}">{{ w.state }}</span>{% if w.since %}<small class="code">{{ w.since }}부터</small>{% endif %}</td>
+        <td>{% if w.ticket %}<a href="/requests/{{ w.ticket }}">{{ w.ticket }}</a> 에서 처리 중{% elif w.makes_ticket %}건을 만들어 바로 1차 분석한다{% else %}건을 만들지 못한다 — 이 화면이 「감시 공백」 으로 바뀐다{% endif %}
+          <small class="code">런북 {{ w.runbook }}</small></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card">
   <h2>가동률 <small>성공한 점검 ÷ 실제로 한 점검</small></h2>
   <dl class="figures">
     {% for label, value, n in uptime %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd>

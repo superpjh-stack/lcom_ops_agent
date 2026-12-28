@@ -50,6 +50,10 @@ create table if not exists steps (            -- 실행 기록 — 덧붙이기�
     ok integer not null default 1, turn integer not null default 0,
     tokens_in integer not null default 0, tokens_out integer not null default 0, cost_usd real
 );
+create table if not exists tasks (            -- 처리 절차 — 건마다 걸음 하나에 한 행 (다시 표시하면 덮어쓴다)
+    ticket_id integer not null references tickets(id), task text not null, state text not null,
+    note text not null, by text not null, at text not null, primary key (ticket_id, task)
+);
 create index if not exists steps_ticket on steps(ticket_id);
 create index if not exists steps_at on steps(at);
 """
@@ -240,6 +244,35 @@ class Store:
             row = db.execute("select * from tickets where substr(ref, 1, ?) = ? order by id desc limit 1",
                              (len(prefix), prefix)).fetchone()
         return _ticket(row) if row else None
+
+    def ticket_by_ref(self, ref: str) -> dict | None:
+        """그 사고(`키@열린 시각`)로 만든 건."""
+        with self._conn() as db:
+            row = db.execute("select * from tickets where ref = ?", (ref,)).fetchone()
+        return _ticket(row) if row else None
+
+    def set_task(self, key: str, *, task: str, state: str, note: str, by: str, at: str) -> None:
+        with self._conn() as db:
+            db.execute("insert into tasks (ticket_id, task, state, note, by, at) select id, ?, ?, ?, ?, ? from tickets"
+                       " where key = ? on conflict (ticket_id, task) do update set"
+                       " state = excluded.state, note = excluded.note, by = excluded.by, at = excluded.at",
+                       (task, state, note, by, at, key))
+
+    def tasks_of(self, key: str) -> dict[str, dict]:
+        """그 건에서 표시한 절차 — 걸음 키 → {state, note, by, at}."""
+        with self._conn() as db:
+            rows = db.execute("select k.task, k.state, k.note, k.by, k.at from tasks k join tickets t on t.id = k.ticket_id"
+                              " where t.key = ?", (key,)).fetchall()
+        return {r["task"]: {name: r[name] for name in ("state", "note", "by", "at")} for r in rows}
+
+    def task_states(self) -> dict[str, dict[str, str]]:
+        """모든 건의 절차 상태 — 건 키 → {걸음 키: 상태}. 관제의 유형별 흐름이 쓴다."""
+        with self._conn() as db:
+            rows = db.execute("select t.key, k.task, k.state from tasks k join tickets t on t.id = k.ticket_id").fetchall()
+        out: dict[str, dict[str, str]] = {}
+        for r in rows:
+            out.setdefault(r["key"], {})[r["task"]] = r["state"]
+        return out
 
     def add_step(self, key: str, *, at: str, actor: str, stage: str, action: str, text: str, ok: bool = True,
                  turn: int = 0, tokens_in: int = 0, tokens_out: int = 0, cost_usd: float | None = None) -> None:

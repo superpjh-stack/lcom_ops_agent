@@ -23,6 +23,32 @@ class Finding:
     text: str
 
 
+@dataclass(frozen=True, slots=True)
+class Watch:
+    """감시 항목 하나 — 화면과 문서가 이 목록을 그대로 보여 준다. 기준 문장은 위 상수에서 만든다."""
+    key: str
+    name: str
+    looks_at: str       # 무엇을 보는가
+    basis: str          # 언제 사고가 되는가
+    level: str
+    runbook: str        # 지식 폴더 안의 경로
+
+
+GAP = "watch-gap"       # 사고가 아니라 상태다 — 감시가 멈췄으니 사고를 열 주체가 없다. 화면이 「감시 공백」 으로 보인다
+CATALOG = (
+    Watch("health-down", "서비스 생존", "/health 가 정상으로 답하는가", "503 이면 바로 · 그 밖의 실패는 2회 연속",
+          DANGER, "runbooks/health-down.md"),
+    Watch("health-slow", "응답 시간", "/health 의 응답 시간", f"성공한 점검 3회 연속 {SLOW_MS // 1000}초 초과",
+          WARN, "runbooks/health-slow.md"),
+    Watch("cert-expiry", "인증서 만료", "TLS 인증서의 남은 날", f"{CERT_WARN_DAYS}일 이하 주의 · {CERT_CRIT_DAYS}일 이하 위험",
+          f"{WARN} · {DANGER}", "runbooks/cert-expiry.md"),
+    Watch("cert-check-failed", "인증서 확인", "인증서를 읽어 낼 수 있는가", "서비스는 답하는데 확인이 2회 연속 실패",
+          WARN, "runbooks/cert-check-failed.md"),
+    Watch(GAP, "감시 자체", "엘컴프로의 점검이 돌고 있는가", f"{STALE_S // 60}분 넘게 점검이 없으면 감시 공백",
+          "감시 공백", "runbooks/watch-gap.md"),
+)
+
+
 def _run(history: list[dict]) -> list[dict]:
     """방금 관측에서 거슬러 올라가며 앞뒤 간격이 STALE_S 이하인 관측들 — 새 것이 앞."""
     run = [history[-1]]

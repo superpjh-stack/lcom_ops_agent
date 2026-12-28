@@ -20,6 +20,7 @@ from .store import Store, iso
 
 AGENT, PERSON, WATCH = "에이전트", "사람", "감시"
 IDLE_S = 60.0           # 깨우는 사람이 없어도 이 간격으로 남은 건을 살핀다
+RECOVER = "recover"     # 장애 건의 「해소 확인」 — 사고가 닫히면 감시가 채우는 걸음
 
 
 def _utcnow() -> datetime:
@@ -64,6 +65,9 @@ def on_events(store: Store, events: list[dict]) -> list[str]:
                                action="사고 해소" if closed else "사고 수준 변경",
                                text=("감시가 사고를 닫았다" + ("" if done else " — 건은 사람이 닫는다")) if closed
                                else f"[{e['level']}] {e['text']}")
+                if closed and not done:                  # 절차의 「해소 확인」 은 감시가 본 것으로 채운다
+                    store.set_task(ticket["key"], task=RECOVER, state=flow.DID, note="감시가 사고를 닫았다",
+                                   by=WATCH, at=e["at"])
     return made
 
 
@@ -170,13 +174,38 @@ def decide_intent(store: Store, key: str, *, approve: bool, kind: str | None, no
     store.update_ticket(key, kind=kind, stage=flow.ANALYSIS, attempts=0, updated_at=at)
 
 
+def check_task(store: Store, key: str, *, task: str, state: str, note: str, by: str, now: datetime) -> None:
+    """처리 절차의 한 걸음을 「함」 또는 「건너뜀」 으로 표시한다 — 사람이 처리하는 단계에서만."""
+    t = _need(store, key, flow.HUMAN, "절차를 표시할")
+    found = next((x for x in flow.KINDS[t["kind"]].tasks if x.key == task), None)
+    if found is None:
+        raise flow.NotAllowed(f"「{t['kind']}」 에 없는 절차다: {task}")
+    if state not in flow.TASK_STATES:
+        raise flow.NotAllowed(f"절차는 {' 또는 '.join(flow.TASK_STATES)} 으로 표시한다")
+    at = iso(now)
+    store.set_task(key, task=task, state=state, note=note, by=by, at=at)
+    store.add_step(key, at=at, actor=PERSON, stage=flow.HUMAN, action="절차 확인",
+                   text=f"{by} — {found.name} — {state}" + (f": {note}" if note else ""))
+    store.update_ticket(key, updated_at=at)
+
+
 def close(store: Store, key: str, *, outcome: str, note: str, by: str, now: datetime) -> None:
-    """분석을 본 사람이 처리 결과를 적고 닫는다. 적은 결과는 다음 분석의 「비슷한 과거 요청」 이 된다."""
-    _need(store, key, flow.HUMAN, "닫을")
+    """분석을 본 사람이 처리 결과를 적고 닫는다. 적은 결과는 다음 분석의 「비슷한 과거 요청」 이 된다.
+
+    절차가 남아 있어도 닫을 수 있다 — 다만 「처리함」 으로 닫으면 어느 절차를 확인하지 않았는지가 기록에 남는다.
+    """
+    t = _need(store, key, flow.HUMAN, "닫을")
     if outcome not in flow.OUTCOMES:
         raise flow.NotAllowed(f"처리 결과는 {' · '.join(flow.OUTCOMES)} 중 하나다")
     at = iso(now)
-    store.add_step(key, at=at, actor=PERSON, stage=flow.HUMAN, action="닫기", text=f"{by} — {outcome}" + (f": {note}" if note else ""))
+    left = flow.tasks_left(t["kind"], {k: v["state"] for k, v in store.tasks_of(key).items()})
+    if outcome == flow.OUTCOMES[0] and left:
+        total = sum(1 for x in flow.KINDS[t["kind"]].tasks if not x.optional)
+        note_left = f" · 절차 {total}개 중 {len(left)}개 {flow.LEFT} ({', '.join(x.name for x in left)})"
+    else:
+        note_left = ""
+    store.add_step(key, at=at, actor=PERSON, stage=flow.HUMAN, action="닫기",
+                   text=f"{by} — {outcome}" + (f": {note}" if note else "") + note_left)
     store.update_ticket(key, stage=flow.DONE, outcome=outcome, note=note, updated_at=at, closed_at=at)
 
 

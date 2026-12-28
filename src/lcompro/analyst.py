@@ -11,7 +11,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from . import flow, summary, views
+from . import flow, reading, summary, views
 from .knowledge import Knowledge, KnowledgeError
 from .store import Store
 
@@ -110,6 +110,7 @@ def _similar(store: Store, ticket: dict, log: list[dict]) -> list[str]:
 def _duty(ticket: dict) -> list[str]:
     kind = flow.KINDS[ticket["kind"]]
     lines = [f"유형: {kind.name}", f"지금 사람이 할 일: {kind.now_human}",
+             f"처리 절차 {len(kind.tasks)}걸음: {' → '.join(t.name for t in kind.tasks)} — 한 것을 이 건에 표시한다",
              f"지금 단계({flow.STEP})에서 에이전트는 분석 리포트만 단다 — 운영 시스템에 쓰지 않는다"]
     if kind.name == flow.ALARM:
         lines.append("에이전트가 한 일: 알람을 받아 장애 건을 만들고 1차 분석했다")
@@ -130,6 +131,10 @@ def analyze(store: Store, ticket: dict, now: datetime, *, knowledge: Knowledge, 
         {"title": "이 유형에서 사람이 할 일", "lines": _duty(ticket)},
         {"title": "엘컴프로가 보지 못한 것", "lines": list(UNSEEN)},
     ]
+    if ticket["source"] == flow.REQUEST:                 # 알람의 글은 감시가 만든 것이라 읽을 조건이 없다
+        read = reading.read(ticket["kind"], ticket["title"], ticket["body"])
+        log.append({"action": "요청 읽기", "text": read[-1]})
+        sections.insert(1, {"title": "요청에서 읽은 것", "lines": read})
     mode = RULE_MODE
     if ai is not None:
         from .llm import AiError

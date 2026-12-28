@@ -262,6 +262,19 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
                         by=user, now=app.state.clock())
         return await decide(request, key, act)
 
+    @app.post("/requests/{key}/tasks")
+    async def task(request: Request, key: str, user: str = Depends(require_login)):
+        def act(form: dict) -> None:
+            state = form.get("state", "")
+            if state not in flow.TASK_STATES:
+                raise BadInput(f"절차는 {' 또는 '.join(flow.TASK_STATES)} 중 하나로 표시한다.")
+            note = note_of(form)
+            if state == flow.SKIPPED and not note:
+                raise BadInput("건너뛰면 사유를 적는다.")
+            agent.check_task(app.state.store, key, task=form.get("task", ""), state=state, note=note,
+                             by=user, now=app.state.clock())
+        return await decide(request, key, act)
+
     @app.post("/requests/{key}/retry")
     async def retry(request: Request, key: str, user: str = Depends(require_login)):
         return await decide(request, key, lambda form: agent.retry(app.state.store, key, by=user, now=app.state.clock()))

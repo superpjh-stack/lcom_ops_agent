@@ -172,6 +172,37 @@ table.steps td.text { white-space: normal; min-width: 240px; overflow-wrap: anyw
 td.title { white-space: normal; min-width: 180px; overflow-wrap: anywhere; }
 tr.failed td { color: var(--danger); background: var(--danger-soft); }
 
+/* ── 감시 항목 · 유형별 흐름 · 처리 절차 ── */
+.badge-ok { background: var(--ok-soft); color: var(--ok); }
+.badge-gap, .badge-none { background: var(--gap-soft); color: var(--gap); }
+small.code { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; overflow-wrap: anywhere; }
+table.watches td, table.watches tbody th { min-width: 150px; }
+
+.lane { padding: 10px 0; border-top: 1px solid var(--line); }
+.lane:first-of-type { border-top: 0; padding-top: 0; }
+.lane-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px;
+              grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.lane-steps li { min-width: 0; display: grid; gap: 2px; align-content: start; padding: 6px 8px;
+                 border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: .88rem; }
+.lane-steps small { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.lane-name { font-weight: 600; overflow-wrap: anywhere; }
+.lane-steps li.lane-human { background: var(--warn-soft); border-color: var(--warn); }
+.lane-steps li.lane-here { box-shadow: inset 0 0 0 2px var(--brand); }
+.lane-steps li.lane-none { border-style: dashed; color: var(--muted); }
+.lane-steps li.lane-end { background: var(--ok-soft); border-color: var(--ok); }
+.chip { justify-self: start; padding: 0 8px; border-radius: 999px; background: var(--brand); color: #fff;
+        font-size: .8rem; font-weight: 600; text-decoration: none; }
+
+.tasks { list-style: decimal; margin: 0 0 12px; padding-left: 22px; display: grid; gap: 8px; }
+.task { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.task p { margin: 0 0 4px; }
+.task-marked { background: var(--ok-soft); border-color: var(--ok); }
+.task-later { color: var(--muted); font-size: .85rem; }
+.task-state { font-weight: 600; overflow-wrap: anywhere; }
+.task-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.task-form input[name=note] { flex: 1 1 200px; min-width: 0; }
+.task-sum { margin-bottom: 4px; }
+
 @media (max-width: 900px) {
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .figures-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

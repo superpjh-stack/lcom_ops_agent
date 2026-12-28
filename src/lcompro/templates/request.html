@@ -34,8 +34,22 @@
 {% elif t.stage == '사람 처리' %}
 <section class="card gate">
   <h2>사람의 결정을 기다린다 — 처리하고 닫기</h2>
-  <p>아래 분석을 보고 처리한 뒤, 무엇을 했는지 적고 닫는다. 적은 내용은 다음 분석의 「비슷한 과거 요청」 이 된다(엘컴프로 안에서만 쓰고, AI 모델로 보내지 않는다).</p>
-  <form method="post" action="/requests/{{ t.key }}/close" class="form">
+  <p>아래 분석을 보고 절차대로 처리한 뒤, 무엇을 했는지 적고 닫는다. 적은 내용은 다음 분석의 「비슷한 과거 요청」 이 된다(엘컴프로 안에서만 쓰고, AI 모델로 보내지 않는다).</p>
+  <h3>처리 절차 <small>{{ t.kind }} · {{ tasks|length }}걸음 — 한 것을 표시한다. 전부 실행 기록에 남는다 (절차 문장은 초안)</small></h3>
+  <ol class="tasks">
+    {% for k in tasks %}<li class="task{% if k.state %} task-marked{% endif %}">
+      <p class="task-head"><strong>{{ k.name }}</strong>{% if k.optional %} <small>해당될 때만</small>{% endif %} — {{ k.detail }}</p>
+      {% if k.later %}<p class="task-later">다음 단계에서 에이전트가 맡을 몫: {{ k.later }} (아직 안 함)</p>{% endif %}
+      {% if k.state %}<p class="task-state">{{ k.state }} · {{ k.by }} · {{ k.when }}{% if k.note %} — {{ k.note }}{% endif %}</p>
+      {% else %}<form method="post" action="/requests/{{ t.key }}/tasks" class="task-form">
+        <input type="hidden" name="task" value="{{ k.key }}">
+        <input name="note" maxlength="{{ note_max }}" aria-label="{{ k.name }} — 메모" placeholder="메모 (건너뛰면 사유)">
+        {% for s in task_states %}<button type="submit" name="state" value="{{ s }}"{% if loop.first %} class="primary"{% endif %}>{{ s }}</button>{% endfor %}
+      </form>{% endif %}
+    </li>{% endfor %}
+  </ol>
+  <p class="notice task-sum">{% if tasks_left %}남은 절차 {{ tasks_left }}개 — 이대로 「처리함」 으로 닫으면 「{{ left_word }}」 으로 남는다.{% else %}절차를 다 확인했다 — 처리 결과를 적고 닫는다.{% endif %}</p>
+  <form method="post" action="/requests/{{ t.key }}/close" class="form form-second">
     <label>처리 결과
       <select name="outcome">{% for o in outcomes %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select>
     </label>
@@ -50,6 +64,18 @@
   <form method="post" action="/requests/{{ t.key }}/retry" class="form">
     <div class="actions"><button type="submit" class="primary">다시 시키기</button></div>
   </form>
+</section>
+{% endif %}
+
+{% if t.stage == '완료' and tasks %}
+<section class="card">
+  <h2>처리 절차 <small>{{ t.kind }} · 닫을 때의 상태</small></h2>
+  <ol class="tasks">
+    {% for k in tasks %}<li class="task{% if k.state %} task-marked{% endif %}">
+      <p class="task-head"><strong>{{ k.name }}</strong>{% if k.optional %} <small>해당될 때만</small>{% endif %} — {{ k.detail }}</p>
+      <p class="task-state">{% if k.state %}{{ k.state }} · {{ k.by }} · {{ k.when }}{% if k.note %} — {{ k.note }}{% endif %}{% elif k.optional %}하지 않음{% else %}{{ left_word }}{% endif %}</p>
+    </li>{% endfor %}
+  </ol>
 </section>
 {% endif %}
 

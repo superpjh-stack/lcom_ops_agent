@@ -1,3 +1,6 @@
 # 엘컴프로 로컬 기록 · 비밀 — 저장소에 넣지 않는다
 data/
 .env
+.venv/
+__pycache__/
+.pytest_cache/

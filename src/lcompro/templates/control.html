@@ -50,6 +50,35 @@
 </section>
 
 <section class="card">
+  <h2>유형별 흐름 <small>유형마다 밟는 걸음 · 열린 건이 지금 서 있는 곳 · 절차 문장은 초안(가설)</small></h2>
+  {% if unsorted %}<p class="state-meta">분류 전: {% for k in unsorted %}<a href="/requests/{{ k }}">{{ k }}</a> {% endfor %}</p>{% endif %}
+  {% for lane in lanes %}
+  <section class="lane" aria-label="{{ lane.kind }} 흐름">
+    <h3>{{ lane.kind }} <span class="count">{{ lane.open }}</span>{% if lane.stuck %} <small>멈춤: {{ lane.stuck|join(', ') }}</small>{% endif %}</h3>
+    <ol class="lane-steps">
+      {% for n in lane.nodes %}<li class="{{ 'lane-human' if n.who == '사람' else 'lane-agent' if n.who else 'lane-end' }}{% if n.tickets %} lane-here{% endif %}">
+        <span class="lane-name">{{ n.name }}</span>
+        <small>{% if n.who %}{{ n.who }}{% if n.optional %} · 해당될 때만{% endif %}{% else %}누적 {{ n.count }}건{% endif %}</small>
+        {% if n.later %}<small class="lane-later">다음 단계: 에이전트 — {{ n.later }}</small>{% endif %}
+        {% for k in n.tickets %}<a class="chip" href="/requests/{{ k }}">{{ k }}</a>{% endfor %}</li>{% endfor %}
+      {% if lane.no_step %}<li class="lane-none"><span class="lane-name">{{ lane.no_step }}</span></li>{% endif %}
+    </ol>
+  </section>
+  {% endfor %}
+  <p class="state-meta">걸음은 참고 문서의 흐름을 옮긴 것이다. 「다음 단계」 는 에이전트가 아직 하지 않는 일이고, 지금은 분석 뒤의 걸음을 전부 사람이 한다.</p>
+</section>
+
+<section class="card">
+  <h2>기준선 <small>최근 {{ baseline_days }}일 유형별 처리 현황 — 자동화할 유형을 고르기 전에 잰다</small></h2>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">유형</th><th scope="col">접수</th><th scope="col">완료</th><th scope="col">열림</th><th scope="col">닫는 데 걸린 시간 (중앙값)</th><th scope="col">결과</th></tr></thead>
+    <tbody>{% for b in baseline %}
+      <tr><th scope="row">{{ b.kind }}</th><td>{{ b.received }}</td><td>{{ b.closed }}</td><td>{{ b.open }}</td><td>{{ b.took }}</td><td>{{ b.outcomes }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card">
   <details class="values">
     <summary>유형별 자동화 수준 — 누가 무엇을 하는가</summary>
     <p class="state-meta">지금은 도입 1단계라 어느 유형이든 에이전트는 분석 리포트까지만 한다. 「다음 단계」 칸은 아직 하지 않는 일이다.</p>
