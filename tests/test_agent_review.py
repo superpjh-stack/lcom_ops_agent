@@ -182,7 +182,7 @@ def test_past_tickets_never_go_to_the_model(server, tmp_path):  # noqa: F811
 def test_the_form_says_what_leaves_the_server_without_promising_forever(app_at):
     client, _ = app_at
     html = client.get("/requests").text
-    assert "지금은 적은 내용이 엘컴프로 서버 밖으로 나가지 않는다" in html
+    assert "지금은 적은 내용이 엘컴에이전트 서버 밖으로 나가지 않는다" in html
     assert "AI 분석을 켜면" in html and "닫힌 건은 보내지 않는다" in html
 
 

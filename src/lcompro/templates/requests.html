@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}요청 · 엘컴프로{% endblock %}
+{% block title %}요청 · 엘컴에이전트{% endblock %}
 {% block main %}
 <h1>요청</h1>
 
@@ -15,7 +15,7 @@
         {% for k in kinds %}<option value="{{ k }}"{% if k == form.kind %} selected{% endif %}>{{ k }}</option>{% endfor %}
       </select>
     </label>
-    <p class="notice">{% if ai_on %}{{ ai }} — 의도 확인에서 승인하면 이 건의 제목과 내용이 AI 모델(외부 서비스)로 간다. 고객명 · 개인정보는 적지 않는다.{% else %}{{ ai }}. 지금은 적은 내용이 엘컴프로 서버 밖으로 나가지 않는다. 나중에 AI 분석을 켜면 그때 분석하는 건의 제목과 내용이 AI 모델로 간다 — 닫힌 건은 보내지 않는다.{% endif %}</p>
+    <p class="notice">{% if ai_on %}{{ ai }} — 의도 확인에서 승인하면 이 건의 제목과 내용이 AI 모델(외부 서비스)로 간다. 고객명 · 개인정보는 적지 않는다.{% else %}{{ ai }}. 지금은 적은 내용이 엘컴에이전트 서버 밖으로 나가지 않는다. 나중에 AI 분석을 켜면 그때 분석하는 건의 제목과 내용이 AI 모델로 간다 — 닫힌 건은 보내지 않는다.{% endif %}</p>
     <div class="actions"><button type="submit" class="primary">요청 넣기</button></div>
   </form>
 </section>

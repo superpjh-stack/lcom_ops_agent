@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}엘컴프로{% endblock %}</title>
+<title>{% block title %}엘컴에이전트{% endblock %}</title>
 {% if refresh %}<meta http-equiv="refresh" content="5">{% endif %}
 <link rel="stylesheet" href="/static/lcompro.css">
 </head>
@@ -20,7 +20,7 @@
 {%- endmacro %}
 <body>
 <header class="top"><div class="bar">
-  <a class="brand" href="/">{{ icon("pulse") }}엘컴프로</a>
+  <a class="brand" href="/">{{ icon("pulse") }}엘컴에이전트</a>
   {% if user %}
   <nav aria-label="주 메뉴">
     <a href="/"{% if current == 'status' %} aria-current="page"{% endif %}>서비스 상태</a>

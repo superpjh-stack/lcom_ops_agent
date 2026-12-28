@@ -22,7 +22,7 @@ def kb(tmp_path):
     (root / "index.md").write_text(
         "# 지식\n\n- [health-down 대응](runbooks/health-down.md) — 낱말: health-down, 접속, 안 열\n", encoding="utf-8")
     (root / "runbooks" / "health-down.md").write_text(
-        "# health-down 대응\n\n요약 한 줄.\n\n## 확인 순서\n\n- 첫째를 본다\n- 둘째를 본다\n\n## 엘컴프로가 모르는 것\n\n- 서버 접속 방법\n",
+        "# health-down 대응\n\n요약 한 줄.\n\n## 확인 순서\n\n- 첫째를 본다\n- 둘째를 본다\n\n## 엘컴에이전트가 모르는 것\n\n- 서버 접속 방법\n",
         encoding="utf-8")
     return Knowledge(root)
 
@@ -83,7 +83,7 @@ def test_approval_can_correct_the_kind_and_then_analysis_is_attached(store, kb):
     t = store.ticket("LP-1")
     assert (t["stage"], t["kind"]) == (flow.HUMAN, "문의 응답")
     titles = [s["title"] for s in t["report"]["sections"]]
-    assert titles[0] == "지금 서비스 상태" and "엘컴프로가 보지 못한 것" in titles
+    assert titles[0] == "지금 서비스 상태" and "엘컴에이전트가 보지 못한 것" in titles
     assert t["report"]["mode"] == "규칙 기반 분석 (AI 미사용)"
 
 
@@ -137,7 +137,7 @@ def test_alarm_becomes_a_ticket_and_is_analysed_without_a_gate(store, kb):
     assert any("점검 3회 중 실패 2회" in line and "timeout 2" in line for line in report["그때의 점검 기록"])
     assert any("health-down 대응" in line for line in report["관련 런북"])
     assert "첫째를 본다" in report["관련 런북"] and "둘째를 본다" in report["관련 런북"]
-    assert any("미수집" in line for line in report["엘컴프로가 보지 못한 것"])
+    assert any("미수집" in line for line in report["엘컴에이전트가 보지 못한 것"])
     assert ("에이전트", "의도 확인 요청") not in actions(store, "LP-1")
 
 

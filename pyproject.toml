@@ -1,7 +1,7 @@
 [project]
 name = "lcompro"
 version = "0.1.0"
-description = "엘컴프로 — 엘컴화인 MES 운영 에이전트의 전용 화면과 감시 (MES 와 별개의 앱)"
+description = "엘컴에이전트 — 엘컴화인 MES 운영 에이전트의 전용 화면과 감시 (MES 와 별개의 앱)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

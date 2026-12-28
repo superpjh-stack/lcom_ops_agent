@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}서비스 상태 · 엘컴프로{% endblock %}
+{% block title %}서비스 상태 · 엘컴에이전트{% endblock %}
 {% block main %}
 <h1>서비스 상태</h1>
 
@@ -101,7 +101,7 @@
 <p class="card pending">배포 버전 · 오류 · 백업 · DB 용량: {{ pending }}</p>
 
 <section class="card">
-  <h2>엘컴프로가 최근 한 일</h2>
+  <h2>엘컴에이전트가 최근 한 일</h2>
   <ul class="log">
     {% if last %}<li><time>{{ last.when }}</time> 점검 — {{ last.text }}</li>{% endif %}
     {% for e in recent %}<li><time>{{ e.when }}</time> {{ e.text }}</li>{% endfor %}

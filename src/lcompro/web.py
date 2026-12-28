@@ -1,4 +1,4 @@
-"""엘컴프로 웹 — 로그인 · 화면 · /health. 감시 스레드도 이 프로그램 안에서 돈다.
+"""엘컴에이전트 웹 — 로그인 · 화면 · /health. 감시 스레드도 이 프로그램 안에서 돈다.
 
 인증 없이 열리는 것은 /health · /login · /static 뿐이다.
 """
@@ -82,7 +82,7 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
             app.state.worker.stop()
             app.state.worker = None
 
-    app = FastAPI(title="엘컴프로", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(title="엘컴에이전트", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.cfg = cfg
     app.state.store = Store(cfg.db_path)
     app.state.started_at = datetime.now(timezone.utc)

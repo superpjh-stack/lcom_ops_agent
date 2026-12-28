@@ -86,7 +86,7 @@ def test_approving_with_a_corrected_kind_attaches_the_report_and_the_log(app_at)
     assert r.status_code == 303 and r.headers["location"] == "/requests/LP-1"
     html = client.get("/requests/LP-1").text
     assert store.ticket("LP-1")["stage"] == flow.HUMAN
-    for text in ("규칙 기반 분석 (AI 미사용)", "지금 서비스 상태", "그때의 점검 기록", "엘컴프로가 보지 못한 것",
+    for text in ("규칙 기반 분석 (AI 미사용)", "지금 서비스 상태", "그때의 점검 기록", "엘컴에이전트가 보지 못한 것",
                  "유형을 「오류 처리」 에서 「문의 응답」 (으)로 고침", "분석 리포트 첨부", 'action="/requests/LP-1/close"'):
         assert text in html, text
     assert 'action="/requests/LP-1/intent"' not in html

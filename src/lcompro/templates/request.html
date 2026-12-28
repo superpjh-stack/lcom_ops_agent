@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t.key }} · 엘컴프로{% endblock %}
+{% block title %}{{ t.key }} · 엘컴에이전트{% endblock %}
 {% block main %}
 <a class="back" href="/requests">← 요청 목록</a>
 <h1>{{ t.key }} <span class="badge {{ 'badge-danger' if t.source == '알람' else 'badge-kind' }}">{{ t.source }}</span>
@@ -35,7 +35,7 @@
 {% elif t.stage == '사람 처리' %}
 <section class="card gate">
   <h2>사람의 결정을 기다린다 — 처리하고 닫기</h2>
-  <p>아래 분석을 보고 절차대로 처리한 뒤, 무엇을 했는지 적고 닫는다. 적은 내용은 다음 분석의 「비슷한 과거 요청」 이 된다(엘컴프로 안에서만 쓰고, AI 모델로 보내지 않는다).</p>
+  <p>아래 분석을 보고 절차대로 처리한 뒤, 무엇을 했는지 적고 닫는다. 적은 내용은 다음 분석의 「비슷한 과거 요청」 이 된다(엘컴에이전트 안에서만 쓰고, AI 모델로 보내지 않는다).</p>
   <h3>처리 절차 <small>{{ t.kind }} · {{ tasks|length }}걸음 — 한 것을 표시한다. 전부 실행 기록에 남는다 (절차 문장은 초안)</small></h3>
   <progress aria-label="확인한 절차" max="{{ tasks|length }}" value="{{ tasks|selectattr('state')|list|length }}"></progress>
   <ol class="tasks">

@@ -1,4 +1,4 @@
-"""분석 — 건 하나에 대한 읽기 전용 리포트. 엘컴프로 자신의 기록과 지식 폴더만 읽는다.
+"""분석 — 건 하나에 대한 읽기 전용 리포트. 엘컴에이전트 자신의 기록과 지식 폴더만 읽는다.
 
 운영계에는 아무것도 보내지 않고, 아무것도 쓰지 않는다. 모르는 것은 `미수집` 으로 적는다.
 AI 가 켜져 있으면(`ai`) 모은 근거를 넘겨 해설 한 단을 더 받는다 — 실패하면 실패했다고 적고 규칙 기반 분석은 그대로 단다.
@@ -129,7 +129,7 @@ def analyze(store: Store, ticket: dict, now: datetime, *, knowledge: Knowledge, 
         {"title": "관련 런북", "lines": _runbooks(knowledge, ticket, log)},
         {"title": SIMILAR, "lines": _similar(store, ticket, log)},
         {"title": "이 유형에서 사람이 할 일", "lines": _duty(ticket)},
-        {"title": "엘컴프로가 보지 못한 것", "lines": list(UNSEEN)},
+        {"title": "엘컴에이전트가 보지 못한 것", "lines": list(UNSEEN)},
     ]
     if ticket["source"] == flow.REQUEST:                 # 알람의 글은 감시가 만든 것이라 읽을 조건이 없다
         read = reading.read(ticket["kind"], ticket["title"], ticket["body"])

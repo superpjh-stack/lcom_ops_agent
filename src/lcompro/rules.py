@@ -44,7 +44,7 @@ CATALOG = (
           f"{WARN} · {DANGER}", "runbooks/cert-expiry.md"),
     Watch("cert-check-failed", "인증서 확인", "인증서를 읽어 낼 수 있는가", "서비스는 답하는데 확인이 2회 연속 실패",
           WARN, "runbooks/cert-check-failed.md"),
-    Watch(GAP, "감시 자체", "엘컴프로의 점검이 돌고 있는가", f"{STALE_S // 60}분 넘게 점검이 없으면 감시 공백",
+    Watch(GAP, "감시 자체", "엘컴에이전트의 점검이 돌고 있는가", f"{STALE_S // 60}분 넘게 점검이 없으면 감시 공백",
           "감시 공백", "runbooks/watch-gap.md"),
 )
 

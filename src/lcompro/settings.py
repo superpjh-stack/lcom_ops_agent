@@ -59,7 +59,7 @@ def load(environ: Mapping[str, str] = os.environ) -> Settings:
     if ai not in ("0", "1"):
         problems.append(f"{PREFIX}AI — 0(꺼짐) 또는 1(켜짐) 이어야 한다")
     if problems:
-        raise SettingsError("엘컴프로 설정이 빠졌거나 맞지 않아 시작하지 않는다:\n  - " + "\n  - ".join(problems))
+        raise SettingsError("엘컴에이전트 설정이 빠졌거나 맞지 않아 시작하지 않는다:\n  - " + "\n  - ".join(problems))
     return Settings(target_base=target, admin_user=get("ADMIN_USER", "operator"), admin_password=password,
                     session_secret=secret, db_path=Path(get("DB_PATH", "data/lcompro.db")), env=env,
                     watch=get("WATCH", "1") != "0", ai=ai == "1",
