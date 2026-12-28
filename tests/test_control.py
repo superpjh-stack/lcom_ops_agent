@@ -44,7 +44,9 @@ def test_pages_need_login(tmp_path, path):
 def test_menu_has_control_and_requests(app_at):
     client, _ = app_at
     html = client.get("/control").text
-    assert '<a href="/control" aria-current="page">관제</a>' in html and '<a href="/requests">요청</a>' in html
+    nav = html.split('<nav aria-label="주 메뉴">')[1].split("</nav>")[0]
+    assert '<a href="/control" aria-current="page">' in nav and "<span>관제</span>" in nav
+    assert '<a href="/requests">' in nav and "<span>요청</span>" in nav and nav.count('aria-current="page"') == 1
 
 
 def test_request_form_offers_auto_and_the_five_kinds_and_says_ai_is_off(app_at):
@@ -217,3 +219,17 @@ def test_what_the_person_does_now_fits_step_one_not_a_later_step(app_at):
     agent.run_ready(store, now=lambda: NOW, knowledge=client.app.state.knowledge)
     duty = {s["title"]: s["lines"] for s in store.ticket("LP-2")["report"]["sections"]}["이 유형에서 사람이 할 일"]
     assert not any("아직 안 함" in line for line in duty)             # 장애 건은 에이전트가 이미 할 일을 했다
+
+
+def test_mobile_navigation_and_install_assets(app_at):
+    client, _ = app_at
+    html = client.get("/requests").text
+    assert 'href="#new"' in html and 'id="new"' in html and 'id="inbox"' in html
+    assert 'href="/static/app.webmanifest"' in html and "viewport-fit=cover" in html
+    manifest = client.get("/static/app.webmanifest").json()
+    assert manifest["start_url"] == "/" and manifest["display"] == "standalone"
+    for icon in manifest["icons"]:
+        data = client.get("/static/" + icon["src"]).content
+        assert data.startswith(b"\x89PNG") and int.from_bytes(data[16:20], "big") == int(icon["sizes"].split("x")[0])
+    error = client.post("/requests", data={"title": ""})
+    assert error.status_code == 422 and 'class="card compose has-error"' in error.text

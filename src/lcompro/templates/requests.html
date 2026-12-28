@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 {% block title %}요청 · 엘컴에이전트{% endblock %}
 {% block main %}
-<h1>요청</h1>
+<div class="page-head">
+  <h1>요청</h1>
+  <a class="mobile create" href="#new">＋ 요청 넣기</a>
+</div>
 
-<section class="card compose" id="new">
+<section class="card compose{% if error %} has-error{% endif %}" id="new" tabindex="-1">
+  <a class="mobile dismiss" href="#inbox">목록 보기 ↓</a>
   <h2>요청 넣기 <small>넣으면 에이전트가 분류하고, 의도 확인을 받은 뒤 분석 리포트를 단다</small></h2>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/requests" class="form">
@@ -20,7 +24,7 @@
   </form>
 </section>
 
-<section class="card">
+<section class="card" id="inbox" tabindex="-1">
   <h2>들어온 요청 · 알람 <small>최근 200건</small></h2>
   {% if rows %}
   <div class="scroll"><table class="inbox">

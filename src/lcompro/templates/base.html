@@ -2,7 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="/static/app.webmanifest">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
 <title>{% block title %}엘컴에이전트{% endblock %}</title>
 {% if refresh %}<meta http-equiv="refresh" content="5">{% endif %}
 <link rel="stylesheet" href="/static/lcompro.css">
@@ -10,6 +13,7 @@
 {% macro icon(name) -%}
 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
   <path d="{{ {
+    'board':'M3 4h18v16H3z M9 4v16 M15 4v16 M5.5 8h1 M11.5 8h1 M17.5 8h1',
     'pulse':'M2 12h5l3-9 4 18 3-9h5',
     'incident':'M10 5a2.3 2.3 0 0 1 4 0l8 13a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3z M12 10v4 M12 17h.01',
     'shield':'M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6',
@@ -18,15 +22,15 @@
   }[name] }}"/>
 </svg>
 {%- endmacro %}
-<body>
+<body{% if user %} class="signed-in"{% endif %}>
 <header class="top"><div class="bar">
   <a class="brand" href="/">{{ icon("pulse") }}엘컴에이전트</a>
   {% if user %}
   <nav aria-label="주 메뉴">
-    <a href="/"{% if current == 'status' %} aria-current="page"{% endif %}>서비스 상태</a>
-    <a href="/incidents"{% if current in ('incidents', 'report') %} aria-current="page"{% endif %}>사고·점검</a>
-    <a href="/control"{% if current == 'control' %} aria-current="page"{% endif %}>관제</a>
-    <a href="/requests"{% if current in ('requests', 'request') %} aria-current="page"{% endif %}>요청</a>
+    <a href="/"{% if current == 'status' %} aria-current="page"{% endif %}>{{ icon("pulse") }}<span>서비스 상태</span></a>
+    <a href="/incidents"{% if current in ('incidents', 'report') %} aria-current="page"{% endif %}>{{ icon("incident") }}<span>사고·점검</span></a>
+    <a href="/control"{% if current == 'control' %} aria-current="page"{% endif %}>{{ icon("board") }}<span>관제</span></a>
+    <a href="/requests"{% if current in ('requests', 'request') %} aria-current="page"{% endif %}>{{ icon("queue") }}<span>요청</span></a>
   </nav>
   <form method="post" action="/logout" class="logout"><button type="submit">로그아웃</button></form>
   {% endif %}

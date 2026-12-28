@@ -17,7 +17,7 @@
 </section>
 
 {% if t.stage == '의도 확인' %}
-<section class="card gate">
+<section class="card gate" id="action">
   <h2>사람의 결정을 기다린다 — 의도 확인</h2>
   <p>{{ t.intent }}</p>
   {% if ai_on %}<p class="notice">AI 분석이 켜져 있다 — 승인하면 이 건의 제목과 내용이 AI 모델(외부 서비스)로 간다. 다른 건의 글은 가지 않는다.</p>{% endif %}
@@ -33,8 +33,9 @@
   </form>
 </section>
 {% elif t.stage == '사람 처리' %}
-<section class="card gate">
+<section class="card gate" id="action">
   <h2>사람의 결정을 기다린다 — 처리하고 닫기</h2>
+  {% if t.report %}<a class="mobile jump" href="#analysis">분석 리포트 보기 ↓</a>{% endif %}
   <p>아래 분석을 보고 절차대로 처리한 뒤, 무엇을 했는지 적고 닫는다. 적은 내용은 다음 분석의 「비슷한 과거 요청」 이 된다(엘컴에이전트 안에서만 쓰고, AI 모델로 보내지 않는다).</p>
   <h3>처리 절차 <small>{{ t.kind }} · {{ tasks|length }}걸음 — 한 것을 표시한다. 전부 실행 기록에 남는다 (절차 문장은 초안)</small></h3>
   <progress aria-label="확인한 절차" max="{{ tasks|length }}" value="{{ tasks|selectattr('state')|list|length }}"></progress>
@@ -60,7 +61,7 @@
   </form>
 </section>
 {% elif t.stage == '멈춤' %}
-<section class="card gate">
+<section class="card gate" id="action">
   <h2>사람의 결정을 기다린다 — 에이전트가 멈췄다</h2>
   <p>에이전트가 같은 단계에서 세 번 실패했다. 아래 실행 기록의 「턴 실패」 를 보고, 원인을 없앤 뒤 다시 시킨다.</p>
   <form method="post" action="/requests/{{ t.key }}/retry" class="form">
@@ -90,7 +91,8 @@
 {% endif %}
 
 {% if t.report %}
-<section class="card">
+<section class="card" id="analysis">
+  {% if t.stage == '사람 처리' %}<a class="mobile jump" href="#action">처리 절차로 ↑</a>{% endif %}
   <h2>분석 리포트 <small>{{ t.report.mode }}</small></h2>
   <div class="report-grid">
     {% for s in t.report.sections %}
@@ -105,7 +107,7 @@
   <div class="scroll"><table class="steps">
     <thead><tr><th scope="col">시각</th><th scope="col">누가</th><th scope="col">단계</th><th scope="col">한 일</th><th scope="col">내용</th><th scope="col">토큰</th><th scope="col">비용</th></tr></thead>
     <tbody>{% for s in steps %}
-      <tr{% if not s.ok %} class="failed"{% endif %}><td>{{ s.when }}</td><td>{{ s.actor }}</td><td>{{ s.stage }}</td><td>{{ s.action }}</td><td class="text">{{ s.text }}</td><td>{{ s.tokens }}</td><td>{{ s.cost }}</td></tr>
+      <tr{% if not s.ok %} class="failed"{% endif %}><td>{{ s.when }}</td><td>{{ s.actor }}</td><td>{{ s.stage }}</td><td>{{ s.action }}</td><td class="text">{{ s.text }}</td><td data-label="토큰">{{ s.tokens }}</td><td data-label="비용">{{ s.cost }}</td></tr>
     {% endfor %}</tbody>
   </table></div>
 </section>

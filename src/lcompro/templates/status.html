@@ -47,7 +47,7 @@
 
 <section class="card">
   <h2>응답 시간 24시간 <small>시각별 중앙값 (ms)</small></h2>
-  <svg class="chart" viewBox="0 0 {{ chart.w }} {{ chart.h }}" role="img" aria-label="최근 24시간 시각별 응답 시간 중앙값 — 같은 값이 아래 표에 있다">
+  <svg class="chart" viewBox="-38 -10 {{ chart.w + 38 }} {{ chart.h + 20 }}" role="img" aria-label="최근 24시간 시각별 응답 시간 중앙값 — 같은 값이 아래 표에 있다">
     <line class="axis" x1="{{ chart.left }}" y1="{{ chart.bottom }}" x2="{{ chart.right }}" y2="{{ chart.bottom }}"/>
     <line class="grid" x1="{{ chart.left }}" y1="{{ chart.top }}" x2="{{ chart.right }}" y2="{{ chart.top }}"/>
     <text class="tick scale" x="{{ chart.left - 6 }}" y="{{ chart.top + 4 }}" text-anchor="end">{{ chart.max }}</text>
@@ -60,7 +60,7 @@
   <details class="values">
   <summary>같은 값을 표로 보기 (시각별 점검 수 · 중앙값 · 최대 · 실패 수)</summary>
   <div class="scroll">
-    <table>
+    <table class="hourly">
       <thead><tr><th scope="col">시각</th><th scope="col">점검 수</th><th scope="col">중앙값 ms</th><th scope="col">최대 ms</th><th scope="col">실패 수</th></tr></thead>
       <tbody>
       {% for r in rows %}
