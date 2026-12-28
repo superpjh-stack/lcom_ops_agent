@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}관제 · 엘컴프로{% endblock %}
 {% block main %}
-<h1>관제</h1>
+<div class="page-head"><h1>관제</h1><a class="create" href="/requests#new">＋ 요청 넣기</a></div>
 
 <section class="card state {{ 'state-warn' if waiting else 'state-ok' }}">
   <p class="state-line"><span class="dot" aria-hidden="true"></span>
@@ -9,8 +9,8 @@
   <p class="state-meta">{{ step }} — 에이전트는 분석 리포트만 달고, 운영 시스템에 쓰지 않는다 <span class="sep">|</span> {{ ai }}</p>
   {% if waiting %}
   <ul class="log waiting">
-    {% for w in waiting %}<li><a href="/requests/{{ w.key }}">{{ w.key }}</a> <span class="badge badge-kind">{{ w.kind }}</span> {{ w.title }}
-      <span class="need">{{ w.waiting }} · {{ w.age }}째</span></li>{% endfor %}
+    {% for w in waiting %}<li><a href="/requests/{{ w.key }}"><strong>{{ w.key }}</strong> <span class="badge badge-kind">{{ w.kind }}</span> {{ w.title }}</a>
+      <span class="need">{{ w.waiting }} · {{ w.age }}째 →</span></li>{% endfor %}
   </ul>
   {% endif %}
 </section>
@@ -23,7 +23,7 @@
 </section>
 
 <section class="card">
-  <h2>흐름 <small>건마다 에이전트 하나 · 일이 생길 때만 깨어나 한 턴 일하고 다시 잔다 · 모든 턴이 기록된다</small></h2>
+  <h2>처리 흐름 <small>단계별 담당자와 요청 수 · 카드를 눌러 상세 보기</small></h2>
   {% if refresh %}<p class="working">에이전트가 일하는 중 — 이 화면은 5초마다 새로 고쳐진다</p>{% endif %}
   <div class="board">
     {% for col in columns %}

@@ -3,7 +3,7 @@
 {% block main %}
 <h1>요청</h1>
 
-<section class="card">
+<section class="card compose" id="new">
   <h2>요청 넣기 <small>넣으면 에이전트가 분류하고, 의도 확인을 받은 뒤 분석 리포트를 단다</small></h2>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/requests" class="form">
@@ -23,11 +23,11 @@
 <section class="card">
   <h2>들어온 요청 · 알람 <small>최근 200건</small></h2>
   {% if rows %}
-  <div class="scroll"><table>
+  <div class="scroll"><table class="inbox">
     <thead><tr><th scope="col">번호</th><th scope="col">들어온 곳</th><th scope="col">유형</th><th scope="col">제목</th><th scope="col">단계</th><th scope="col">누구 차례</th><th scope="col">들어온 시각</th></tr></thead>
     <tbody>{% for r in rows %}
-      <tr><th scope="row"><a href="/requests/{{ r.key }}">{{ r.key }}</a></th><td>{{ r.source }}</td><td>{{ r.kind }}</td><td class="title">{{ r.title }}</td>
-        <td>{{ r.stage }}{% if r.outcome %} · {{ r.outcome }}{% endif %}</td><td>{{ r.turn or '—' }}</td><td>{{ r.created }}</td></tr>
+      <tr><th scope="row"><a href="/requests/{{ r.key }}">{{ r.key }}</a></th><td>{{ r.source }}</td><td>{{ r.kind }}</td><td class="title"><a href="/requests/{{ r.key }}">{{ r.title }}</a></td>
+        <td><span class="badge badge-{{ 'ok' if r.stage == '완료' else 'warn' if r.turn == '사람' else 'kind' }}">{{ r.stage }}</span>{% if r.outcome %} · {{ r.outcome }}{% endif %}</td><td>{{ r.turn or '—' }}</td><td>{{ r.created }}</td></tr>
     {% endfor %}</tbody>
   </table></div>
   {% else %}<p class="empty">아직 들어온 요청이 없다</p>{% endif %}

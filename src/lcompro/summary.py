@@ -67,7 +67,7 @@ def hourly(checks: list[dict], end: datetime, hours: int = 24) -> list[dict]:
         start = last - timedelta(hours=i)
         bucket = [c for c in checks if start <= _at(c) < start + timedelta(hours=1)]
         median_ms, max_ms = _timing(bucket)
-        rows.append({"label": f"{start.hour}시", "n": len(bucket), "median_ms": median_ms, "max_ms": max_ms})
+        rows.append({"label": f"{start.hour}시", "n": len(bucket), "failed": sum(not c["up"] for c in bucket), "median_ms": median_ms, "max_ms": max_ms})
     return rows
 
 

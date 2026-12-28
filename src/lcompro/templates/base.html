@@ -7,9 +7,20 @@
 {% if refresh %}<meta http-equiv="refresh" content="5">{% endif %}
 <link rel="stylesheet" href="/static/lcompro.css">
 </head>
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="{{ {
+    'pulse':'M2 12h5l3-9 4 18 3-9h5',
+    'incident':'M10 5a2.3 2.3 0 0 1 4 0l8 13a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3z M12 10v4 M12 17h.01',
+    'shield':'M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6',
+    'clock':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+    'queue':'M9 5H5v16h14V5h-4 M9 3h6v4H9z M9 12h6 M9 16h4'
+  }[name] }}"/>
+</svg>
+{%- endmacro %}
 <body>
-<header class="top">
-  <a class="brand" href="/">엘컴프로</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="/">{{ icon("pulse") }}엘컴프로</a>
   {% if user %}
   <nav aria-label="주 메뉴">
     <a href="/"{% if current == 'status' %} aria-current="page"{% endif %}>서비스 상태</a>
@@ -19,7 +30,7 @@
   </nav>
   <form method="post" action="/logout" class="logout"><button type="submit">로그아웃</button></form>
   {% endif %}
-</header>
+</div></header>
 <main>
 {% block main %}{% endblock %}
 </main>

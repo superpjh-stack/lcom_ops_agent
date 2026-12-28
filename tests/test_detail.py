@@ -252,3 +252,12 @@ def test_control_shows_a_thirty_day_baseline_per_kind(app_at):
     assert rows["기능개선"]["received"] == 0 and rows["기능개선"]["took"] == "미수집"
     html = client.get("/control").text
     assert "기준선" in html and "최근 30일" in html
+
+
+def test_hour_strip_distinguishes_mixed_results_from_missing_hours(app_at):
+    client, store = app_at
+    check(store, 10)
+    check(store, 5, up=False, status=0, ms=0, error="timeout")
+    html = client.get("/").text
+    assert 'class="fail" role="img" aria-label="9시 · 점검 2회 · 실패 1회"' in html
+    assert html.count('class="miss"') == 23

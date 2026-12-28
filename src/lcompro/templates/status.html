@@ -3,40 +3,45 @@
 {% block main %}
 <h1>서비스 상태</h1>
 
-<section class="card state state-{{ state_css }}">
-  <p class="state-line"><span class="dot" aria-hidden="true"></span><strong>{{ state }}</strong></p>
-  <p class="state-meta">
-    {% if last %}마지막 점검 {{ last.when }} · {{ last.text }}{% else %}마지막 점검 미수집{% endif %}
-    <span class="sep">·</span> 대상: 엘컴화인 MES 운영계
-  </p>
+<section class="card state state-{{ state_css }} overview">
+  <div>
+    <p class="state-line"><span class="dot" aria-hidden="true"></span><strong>{{ state }}</strong></p>
+    <p class="state-meta">대상: 엘컴화인 MES 운영계 · {% if last %}마지막 점검 {{ last.when }} · {{ last.text }}{% else %}마지막 점검 미수집{% endif %}</p>
+  </div>
+  <div class="history">
+    <div class="legend"><strong>시간별 점검</strong><span>모두 성공</span><span>실패 포함</span><span>미수집</span></div>
+    <div class="strip">
+      {% for r in rows %}
+      {% set info = r.label ~ ' · 점검 ' ~ r.n ~ '회 · 실패 ' ~ r.failed ~ '회' %}
+      <span class="{{ 'miss' if not r.n else 'fail' if r.failed else 'pass' }}" role="img" aria-label="{{ info }}" title="{{ info }}"></span>
+      {% endfor %}
+    </div>
+    <div class="ends"><span>{{ rows[0].label }}</span><span>{{ rows[-1].label }}</span></div>
+  </div>
 </section>
 
 <section class="tiles">
-  <div class="card tile"><span class="tile-label">열린 사고</span><span class="tile-value">{{ open_count }}</span><a href="/incidents">사고·점검 보기</a></div>
-  <div class="card tile"><span class="tile-label">인증서</span><span class="tile-value">{{ cert }}</span></div>
-  <div class="card tile"><span class="tile-label">감시 공백 (24시간)</span><span class="tile-value">{{ gap }}</span></div>
-  <div class="card tile"><span class="tile-label">결정 대기</span><span class="tile-value">{{ waiting_count }}건</span><a href="/control">관제 보기</a></div>
+  {% for name, label, value, url, action in [
+    ('incident', '열린 사고', open_count ~ '건', '/incidents', '사고·점검 보기'),
+    ('queue', '결정 대기', waiting_count ~ '건', '/control', '관제 보기'),
+    ('shield', '인증서', cert, '', ''),
+    ('clock', '감시 공백 (24시간)', gap, '', '')
+  ] %}
+  <div class="card tile {{ name }}">
+    {{ icon(name) }}<span class="tile-label">{{ label }}</span>
+    <span class="tile-value">{{ value }}</span>
+    {% if url %}<a href="{{ url }}">{{ action }} ↗</a>{% endif %}
+  </div>
+  {% endfor %}
 </section>
 
-<section class="card">
-  <h2>감시 항목 <small>{{ interval }} · 운영계에는 /health 읽기 한 번과 TLS 확인 한 번만 보낸다 · 기준 수치는 가설</small></h2>
-  <div class="scroll"><table class="wrap watches">
-    <thead><tr><th scope="col">항목</th><th scope="col">무엇을 보는가</th><th scope="col">사고가 되는 기준</th><th scope="col">지금 값</th><th scope="col">지금 상태</th><th scope="col">사고가 열리면</th></tr></thead>
-    <tbody>{% for w in watches %}
-      <tr><th scope="row">{{ w.name }}<small class="code">{{ w.key }}</small></th><td>{{ w.looks_at }}</td>
-        <td>{{ w.basis }}<small class="code">수준: {{ w.level }}</small></td><td>{{ w.value }}</td>
-        <td><span class="badge badge-{{ w.state_css }}">{{ w.state }}</span>{% if w.since %}<small class="code">{{ w.since }}부터</small>{% endif %}</td>
-        <td>{% if w.ticket %}<a href="/requests/{{ w.ticket }}">{{ w.ticket }}</a> 에서 처리 중{% elif w.makes_ticket %}건을 만들어 바로 1차 분석한다{% else %}건을 만들지 못한다 — 이 화면이 「감시 공백」 으로 바뀐다{% endif %}
-          <small class="code">런북 {{ w.runbook }}</small></td></tr>
-    {% endfor %}</tbody>
-  </table></div>
-</section>
-
+<div class="performance">
 <section class="card">
   <h2>가동률 <small>성공한 점검 ÷ 실제로 한 점검</small></h2>
   <dl class="figures">
     {% for label, value, n in uptime %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd>
-    <dd class="basis">점검 {{ n }}회</dd></div>{% endfor %}
+    <dd class="basis">점검 {{ n }}회</dd>
+    {% if n %}<dd class="meter"><meter aria-label="{{ label }} 가동률" value="{{ value[:-1] }}" max="100"></meter></dd>{% endif %}</div>{% endfor %}
   </dl>
 </section>
 
@@ -45,25 +50,25 @@
   <svg class="chart" viewBox="0 0 {{ chart.w }} {{ chart.h }}" role="img" aria-label="최근 24시간 시각별 응답 시간 중앙값 — 같은 값이 아래 표에 있다">
     <line class="axis" x1="{{ chart.left }}" y1="{{ chart.bottom }}" x2="{{ chart.right }}" y2="{{ chart.bottom }}"/>
     <line class="grid" x1="{{ chart.left }}" y1="{{ chart.top }}" x2="{{ chart.right }}" y2="{{ chart.top }}"/>
-    <text class="tick" x="{{ chart.left - 6 }}" y="{{ chart.top + 4 }}" text-anchor="end">{{ chart.max }}</text>
-    <text class="tick" x="{{ chart.left - 6 }}" y="{{ chart.bottom + 4 }}" text-anchor="end">0</text>
-    {% for t in chart.ticks %}<text class="tick" x="{{ t.x }}" y="{{ chart.h - 8 }}" text-anchor="middle">{{ t.label }}</text>{% endfor %}
+    <text class="tick scale" x="{{ chart.left - 6 }}" y="{{ chart.top + 4 }}" text-anchor="end">{{ chart.max }}</text>
+    <text class="tick scale" x="{{ chart.left - 6 }}" y="{{ chart.bottom + 4 }}" text-anchor="end">0</text>
+    {% for t in chart.ticks %}<text class="tick hour" x="{{ t.x }}" y="{{ chart.h - 8 }}" text-anchor="middle">{{ t.label }}</text>{% endfor %}
     {% for line in chart.lines %}<polyline class="series" points="{{ line }}"/>{% endfor %}
     {% for p in chart.points %}<circle class="point" data-hour="{{ p.hour }}" data-ms="{{ p.ms }}" cx="{{ p.x }}" cy="{{ p.y }}" r="3"><title>{{ p.hour }} {{ p.ms }}ms</title></circle>{% endfor %}
   </svg>
   {% if not chart.points %}<p class="empty">미수집 — 최근 24시간에 성공한 점검이 없다</p>{% endif %}
   <details class="values">
-  <summary>같은 값을 표로 보기 (시각별 점검 수 · 중앙값 · 최대)</summary>
+  <summary>같은 값을 표로 보기 (시각별 점검 수 · 중앙값 · 최대 · 실패 수)</summary>
   <div class="scroll">
     <table>
-      <thead><tr><th scope="col">시각</th><th scope="col">점검 수</th><th scope="col">중앙값 ms</th><th scope="col">최대 ms</th></tr></thead>
+      <thead><tr><th scope="col">시각</th><th scope="col">점검 수</th><th scope="col">중앙값 ms</th><th scope="col">최대 ms</th><th scope="col">실패 수</th></tr></thead>
       <tbody>
       {% for r in rows %}
         <tr>
           <th scope="row">{{ r.label }}</th>
           <td>{{ r.n }}</td>
           <td>{% if r.median_ms is not none %}{{ r.median_ms }}{% elif r.n %}실패만{% else %}미수집{% endif %}</td>
-          <td>{% if r.max_ms is not none %}{{ r.max_ms }}{% elif r.n %}실패만{% else %}미수집{% endif %}</td>
+          <td>{% if r.max_ms is not none %}{{ r.max_ms }}{% elif r.n %}실패만{% else %}미수집{% endif %}</td><td>{{ r.failed }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -72,12 +77,33 @@
   </details>
 </section>
 
+</div>
+<section class="card">
+  <h2>감시 항목 <small>{{ interval }} /health 읽기와 TLS 확인 · 기준 수치는 가설</small></h2>
+  {% for w in watches %}
+  <div class="watch">
+    <details>
+      <summary><span class="badge badge-{{ w.state_css }}">{{ w.state }}</span>
+        <strong>{{ w.name }}</strong><span>{{ w.value }}</span>
+      </summary>
+      <div class="criteria">
+        <div><strong>{{ w.key }}</strong> · {{ w.looks_at }}</div>
+        <div>사고 기준 · {{ w.basis }} ({{ w.level }})</div>
+        <div>런북 {{ w.runbook }} · {% if w.makes_ticket %}사고 발생 시 건 생성 후 1차 분석{% else %}사고 발생 시 감시 공백 표시{% endif %}</div>
+      </div>
+    </details>
+    {% if w.since or w.ticket %}<div class="related">{% if w.since %}{{ w.since }}부터{% endif %}
+    {% if w.ticket %}<a href="/requests/{{ w.ticket }}">{{ w.ticket }} 처리하기 →</a>{% endif %}</div>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+
 <p class="card pending">배포 버전 · 오류 · 백업 · DB 용량: {{ pending }}</p>
 
 <section class="card">
   <h2>엘컴프로가 최근 한 일</h2>
   <ul class="log">
-    {% if last %}<li><time>{{ last.when }}</time> 점검 — {{ "정상" if last.text.startswith("응답") else "실패" }} · {{ last.text }}</li>{% endif %}
+    {% if last %}<li><time>{{ last.when }}</time> 점검 — {{ last.text }}</li>{% endif %}
     {% for e in recent %}<li><time>{{ e.when }}</time> {{ e.text }}</li>{% endfor %}
     {% if not last and not recent %}<li class="empty">미수집 — 아직 한 일이 없다</li>{% endif %}
   </ul>

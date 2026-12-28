@@ -81,6 +81,7 @@ def test_daily_incident_and_watch_error_counts():
 def test_hourly_buckets_by_korean_hour():
     rows = summary.hourly([c(13, 0, ms=100), c(13, 5, ms=300), c(14, 0, up=False, ms=9000)],
                           end=datetime(2026, 12, 27, 15, 0, tzinfo=summary.KST), hours=3)
+    assert [r["failed"] for r in rows] == [0, 0, 1]
     assert [(r["label"], r["n"], r["median_ms"], r["max_ms"]) for r in rows] == [
         ("12시", 0, None, None), ("13시", 2, 200, 300), ("14시", 1, None, None)]
 
