@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import agent, flow, rules, settings, views
+from . import access, agent, flow, rules, settings, views
 from .knowledge import DEFAULT_ROOT, Knowledge
 from .settings import Settings
 from .store import Store, iso
@@ -166,9 +166,19 @@ def create_app(cfg: Settings | None = None) -> FastAPI:
         return RedirectResponse("/login", status_code=303)
 
     # ── 화면 ──
+    def snapshot(now: datetime):
+        return access.read_snapshot(cfg.db_path.with_name("mes-access.json"), now)
+
+    @app.get("/access")
+    def access_status(request: Request, user: str = Depends(require_login)):
+        now = app.state.clock()
+        return page(request, "access.html", {"mes": snapshot(now), "checked": views.hm(now),
+                                            "local": app.state.store.login_summary(now)})
+
     @app.get("/")
     def status(request: Request, user: str = Depends(require_login)):
-        return page(request, "status.html", views.status_view(app.state.store, app.state.clock()))
+        now = app.state.clock()
+        return page(request, "status.html", {**views.status_view(app.state.store, now), "mes": snapshot(now)})
 
     @app.get("/incidents")
     def incidents(request: Request, user: str = Depends(require_login)):

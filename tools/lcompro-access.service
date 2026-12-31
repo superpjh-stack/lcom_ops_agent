@@ -1,0 +1,10 @@
+[Unit]
+Description=Collect MES access counts for lcompro
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/docker/lcompro
+ExecStart=/bin/bash tools/vps_access.sh
+TimeoutStartSec=45
+UMask=0077

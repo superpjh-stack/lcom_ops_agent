@@ -408,3 +408,35 @@ button:hover, tbody tr:hover, .watch summary:hover { background: var(--bg); }
   .steps td:nth-child(-n+3) { color: var(--muted); }
   .levels td::before { display: block; font-size: .83rem; }
 }
+
+/* 접속 현황 */
+.access-link, .access-preview { display: flex; align-items: center; text-decoration: none; }
+.access-link { font-weight: 600; min-height: 44px; }
+.access-preview { gap: 10px 32px; color: var(--ink); flex-wrap: wrap; padding-block: 14px; }
+.access-preview:hover { border-color: var(--brand); }
+.access-preview small { color: var(--muted); margin-left: auto; }
+.access-counts { margin: 14px 0; display: grid; gap: 10px; grid-template-columns: repeat(4,1fr); }
+.access-counts div { padding: 16px; background: var(--bg); border-radius: 12px; }
+.access-counts div:first-child { color: var(--blue); background: #edf3ff; }
+.access-counts dt { font-size: .93rem; }
+.access-counts dd { margin: 0; font-weight: 700; font-size: 1.8rem; }
+.access-counts small { font-size: .86rem; font-weight: 500; margin-left: 5px; }
+.access-chart { display: grid; grid-template-columns: repeat(24,minmax(0,1fr)); text-align: center; }
+.access-chart div { display: grid; grid-template-rows: 24px 112px 22px; font-size: .85rem; }
+.access-chart svg { width: 65%; height: 100%; margin: auto; fill: var(--blue); border-bottom: 2px solid var(--line); }
+.access-chart small { color: var(--muted); }
+.access-table { margin-top: 18px; }
+.access-table :is(td,th) { text-align: right; white-space: normal; }
+.access-table th:first-child { text-align: left; }
+@media (max-width: 680px) {
+  .access-preview { gap: 6px 12px; font-size: .86rem; }
+  .access-preview strong { flex: 1; }
+  .access-preview small { order: 1; }
+  .access-preview span { order: 2; }
+  .access-preview::before { content: ""; order: 2; flex-basis: 100%; }
+  .access-counts { grid-template-columns: repeat(2,1fr); }
+  .access-counts div { padding: 12px; }
+  .access-table :is(td,th) { font-size: .84rem; padding: 10px 2px; }
+  .access-chart b { visibility: hidden; }
+  .access-chart div { grid-template-rows: 1px 90px 22px; }
+}

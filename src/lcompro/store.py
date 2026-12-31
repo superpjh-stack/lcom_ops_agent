@@ -183,6 +183,15 @@ class Store:
             return db.execute("select count(*) from logins where ip = ? and ok = 0 and at >= ?",
                               (ip, iso(since))).fetchone()[0]
 
+    def login_summary(self, now: datetime) -> dict:
+        from .summary import KST
+
+        start = now.astimezone(KST).replace(hour=0, minute=0, second=0, microsecond=0)
+        with self._conn() as db:
+            row = db.execute("select count(*) as total, coalesce(sum(ok),0) as successes "
+                             "from logins where at between ? and ?", (iso(start), iso(now))).fetchone()
+        return {"ok": row["successes"], "fail": row["total"] - row["successes"]}
+
     def logins(self, limit: int = 50) -> list[dict]:
         """오래된 것 → 새 것."""
         with self._conn() as db:

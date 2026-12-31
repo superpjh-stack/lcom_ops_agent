@@ -118,3 +118,25 @@ uv run uvicorn --factory lcompro.web:create_app --port 8060
 | `views.py` · `web.py` · `templates/` | 화면 |
 
 가동률은 「성공한 점검 ÷ 실제로 한 점검」 이다. 점검하지 못한 시간은 가동률에 넣지 않고 감시 공백으로 따로 보인다.
+
+## 접속 현황
+
+서비스 상태에서 **접속 현황**(`/access`)을 연다. 엘컴에이전트 로그인 횟수는 자체 기록으로 집계한다.
+MES 집계는 별도 수집기가 필요하다. 개발 환경에서는 이 폴더에서 `bash tools/dev_access.sh`를 5분마다 실행한다.
+이 스크립트는 로컬 개발 DB의 접근 로그를 읽기 전용으로 집계하고, 숫자와 시각 및 환경 구분만
+`data/mes-access.json`에 교체 저장한다. 웹 앱에는 Docker 소켓이나 MES DB 접속 권한이 필요 없다.
+DB 위치를 바꾸면 집계 파일도 엘컴에이전트 SQLite 파일과 같은 폴더에 둔다.
+
+로그인·조회·변경 성공 기록에 있는 중복 없는 계정으로 활동량을 계산한다. 시간대는 한국 시간 기준이다.
+로그아웃한 사용자도 해당 시간대의 활동에 포함된다. 마지막 집계가 10분을 넘거나 날짜가 바뀌면 지연으로 표시한다.
+
+개발 화면에서 **운영 MES** 수치를 보려면 로컬 개발 DB 수집기 대신 `bash tools/production_access.sh`를 5분마다 실행한다.
+수집기 전용 환경 변수 `LCOM_ACCESS_HOST`와 `LCOM_ACCESS_KEY`에 SSH 대상과 키 파일 경로를 지정한다.
+호스트 키 검증이 필요하다. 운영 v2 DB에서 읽기 전용으로 집계하며 로그인 ID와 IP는 가져오지 않는다.
+두 수집기는 같은 파일을 갱신하므로 하나만 실행한다. 개발 Mac이 잠자거나 연결이 끊기면 마지막 성공 기록을 유지한다.
+
+운영 VPS에서는 `tools/lcompro-access.service`와 `tools/lcompro-access.timer`를
+`/etc/systemd/system/`에 설치하고 `systemctl daemon-reload`, `systemctl enable --now lcompro-access.timer`,
+`systemctl start lcompro-access.service` 순서로 실행한다. 기본 경로는 `/docker/lcompro`이다.
+호스트에서 5분마다 `tools/vps_access.sh`를 실행해 집계 결과만 앱 컨테이너의 전용 볼륨에 저장한다.
+개발 Mac과 독립적으로 동작하며 앱에는 DB 인증 정보나 Docker 소켓을 제공하지 않는다.

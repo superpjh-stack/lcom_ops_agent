@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}접속 현황 · 엘컴에이전트{% endblock %}
+{% block main %}
+<a class="back" href="/">← 서비스 상태</a>
+<div class="page-head"><h1>접속 현황</h1><a class="access-link" href="/access">↻ 새로고침</a></div>
+{% if mes %}
+<section class="card">
+  <h2>{{ mes.source }} MES <small>{{ mes.at }} 기준 · 5분 간격 집계</small></h2>
+  {% if mes.stale %}<p class="alert">갱신 지연 · 마지막 집계 시점의 기록입니다.</p>{% endif %}
+  <dl class="access-counts">
+    {% for label,n,unit in [('최근 5분 활동',mes.active,'계정'),('당일 활동',mes.users,'계정'),('로그인 성공',mes.ok,'회'),('로그인 실패',mes.fail,'회')] %}
+    <div><dt>{{ label }}</dt><dd>{{ n }}<small>{{ unit }}</small></dd></div>
+    {% endfor %}
+  </dl>
+  <p class="state-meta">당일 로그아웃 {{ mes.logout }}회 · 로그인, 조회 또는 변경에 성공한 계정을 중복 없이 셉니다. 로그아웃한 계정도 활동 시간에 포함됩니다.</p>
+</section>
+<section class="card">
+  <h2>시간별 활동 계정 <small>최근 24개 시간대 · 마지막 시간대는 집계 중</small></h2>
+  <div class="access-chart" aria-label="시간별 활동 계정 수">
+  {% for r in mes.rows %}
+    <div title="{{ r.label }} · {{ r.users }}계정"><b>{{ r.users if r.users else '' }}</b>
+      <svg viewBox="0 0 10 90" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="10" y="{{ 90-r.height }}" height="{{ r.height }}" rx="2"/></svg>
+      <small>{{ r.hour if loop.index0 % 3 == 0 else '' }}</small></div>
+  {% endfor %}
+  </div>
+  <div class="ends"><span>{{ mes.rows[0].label }}</span><span>{{ mes.rows[-1].label }}</span></div>
+  <table class="access-table">
+    <thead><tr><th>시간대</th><th>활동 계정</th><th>로그인 성공</th><th>실패</th></tr></thead>
+    <tbody>{% for r in mes.rows|reverse %}<tr><th scope="row">{{ r.label }}</th><td>{{ r.users }}</td><td>{{ r.ok }}</td><td>{% if r.fail %}<span class="badge badge-danger">{{ r.fail }}</span>{% else %}0{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% else %}<section class="card"><h2>MES 접속 통계 미수집</h2><p class="state-meta">집계 파일을 확인할 수 없습니다. 서비스 생존 점검과 별도로 수집합니다.</p></section>{% endif %}
+<section class="card">
+  <h2>엘컴에이전트 로그인 <small>오늘 00시부터 {{ checked }}까지</small></h2>
+  <strong>성공 {{ local.ok }}회</strong> · 실패 {{ local.fail }}회 (잠금 중 시도 포함)
+</section>
+{% endblock %}

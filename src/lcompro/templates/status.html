@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}서비스 상태 · 엘컴에이전트{% endblock %}
 {% block main %}
-<h1>서비스 상태</h1>
+<div class="page-head"><h1>서비스 상태</h1><a class="access-link" href="/access">{{ icon("people") }}접속 현황 →</a></div>
 
 <section class="card state state-{{ state_css }} overview">
   <div>
@@ -19,6 +19,14 @@
     <div class="ends"><span>{{ rows[0].label }}</span><span>{{ rows[-1].label }}</span></div>
   </div>
 </section>
+
+<a href="/access" class="card access-preview">
+  <strong>{{ mes.source if mes else '' }} MES 접속</strong>
+  {% if mes and not mes.stale %}<span>5분 활동 <b>{{ mes.active }}계정</b></span>
+  <span>오늘 로그인 <b>{{ mes.ok }}회</b></span><span>실패 <b>{{ mes.fail }}회</b></span>
+  {% else %}<span>{{ '갱신 지연' if mes else '미수집' }}</span>{% endif %}
+  <small>{{ mes.at if mes else '접속 현황' }} →</small>
+</a>
 
 <section class="tiles">
   {% for name, label, value, url, action in [
