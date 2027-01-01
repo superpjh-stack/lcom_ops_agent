@@ -11,6 +11,15 @@ with logs as materialized (
               or (log_type='로그인' and path='/login')) as activity
     from sys_access_log
     where logged_at >= date_trunc('hour', now()) - interval '23 hours' and logged_at <= now()
+), ranked as (
+    select screen_id, count(distinct login_id) as users, count(*) as hits,
+           to_char(max(logged_at), 'MM-DD HH24:MI') as latest
+    from sys_access_log
+    where logged_at > now() - interval '24 hours' and logged_at <= now()
+      and log_type = '조회' and result = '성공' and method = 'GET'
+      and login_id is not null and screen_id ~ '^[A-Z]{2,5}-[0-9]{3}$'
+    group by screen_id
+    order by users desc, hits desc, screen_id limit 5
 ), hourly as (
     select t, count(distinct login_id) filter(where activity) as users,
            count(*) filter(where signed_in) as ok, count(*) filter(where failed) as fail
@@ -20,6 +29,7 @@ with logs as materialized (
 )
 select json_build_object(
     'at', now(),
+    'top', coalesce((select json_agg(ranked order by users desc, hits desc, screen_id) from ranked), '[]'),
     'active', count(distinct login_id) filter(where activity and logged_at > now()-interval '5 minutes'),
     'users', count(distinct login_id) filter(where activity and logged_at >= current_date),
     'ok', count(*) filter(where signed_in and logged_at >= current_date),

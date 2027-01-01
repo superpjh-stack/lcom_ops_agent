@@ -440,3 +440,20 @@ button:hover, tbody tr:hover, .watch summary:hover { background: var(--bg); }
   .access-chart b { visibility: hidden; }
   .access-chart div { grid-template-rows: 1px 90px 22px; }
 }
+
+.ranking { list-style: none; padding: 0; margin: 0 0 14px; }
+.ranking li { display: grid; grid-template-columns: 1.3fr 1fr 1.5fr; align-items: center; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.screen-name, .screen-speed { display: flex; align-items: center; gap: 12px; }
+.screen-name > span { background: var(--bg); color: var(--muted); font-weight: bold; padding: 6px 11px; border-radius: 10px; }
+.ranking li:first-child .screen-name > span { color: white; background: var(--brand); }
+.ranking small { display: block; color: var(--muted); }
+.screen-usage b { color: var(--blue); }
+.screen-usage meter { margin-top: 5px; }
+.screen-usage meter::-webkit-meter-optimum-value { background: var(--blue); }
+.screen-speed { justify-content: space-between; flex-wrap: wrap; color: var(--muted); font-size: .88rem; }
+.screen-speed b { display: block; color: var(--ink); font-size: 1rem; }
+.screen-speed small { font-size: .85rem; }
+@media (max-width: 780px) {
+  .ranking li { grid-template-columns: 1fr; gap: 10px; }
+  .screen-speed { padding: 9px 12px; border-radius: 10px; background: var(--bg); }
+}

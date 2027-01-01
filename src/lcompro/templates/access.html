@@ -14,6 +14,29 @@
   </dl>
   <p class="state-meta">당일 로그아웃 {{ mes.logout }}회 · 로그인, 조회 또는 변경에 성공한 계정을 중복 없이 셉니다. 로그아웃한 계정도 활동 시간에 포함됩니다.</p>
 </section>
+<section class="card" id="top5">
+  <h2>화면 이용 TOP 5 <small>최근 24시간 · 접속 계정 수 순, 동률은 조회 수 순</small></h2>
+  {% if mes.top %}
+  <ol class="ranking">
+    {% for s in mes.top %}
+    <li>
+      <div class="screen-name"><span>{{ loop.index }}</span><div><strong>{{ s.name }}</strong><small>{{ s.screen_id }} · 마지막 조회 {{ s.latest }}</small></div></div>
+      <div class="screen-usage">
+        <b>{{ s.users }}계정</b> · 조회 {{ s.hits }}회
+        <meter aria-label="{{ s.name }} 접속 계정 수" value="{{ s.users }}" max="{{ mes.top[0].users }}"></meter>
+      </div>
+      <div class="screen-speed">
+        <span>평균 <b>{{ s.timing[1] ~ ' ms' if s.timing else '미수집' }}</b></span>
+        <span>P95 <b>{{ s.timing[2] ~ ' ms' if s.timing else '—' }}</b></span>
+        <small>표본 {{ s.timing[0] if s.timing else 0 }}건</small>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="state-meta">접속 계정은 화면별로 중복을 제외합니다. 응답 시간은 게이트웨이에서 정상 조회를 처리하는 데 걸린 시간입니다. P95는 표본의 95%가 이 시간 안에 응답했다는 뜻입니다.</p>
+  <p class="state-meta">계측 시작 전 조회와 자동 갱신은 응답 표본에서 제외됩니다. 최근 표본이 없거나 측정 기록을 읽지 못하면 미수집으로 표시합니다.</p>
+  {% else %}<p class="empty">표시할 화면별 조회 기록이 없습니다.</p>{% endif %}
+</section>
 <section class="card">
   <h2>시간별 활동 계정 <small>최근 24개 시간대 · 마지막 시간대는 집계 중</small></h2>
   <div class="access-chart" aria-label="시간별 활동 계정 수">

@@ -140,3 +140,19 @@ DB 위치를 바꾸면 집계 파일도 엘컴에이전트 SQLite 파일과 같�
 `systemctl start lcompro-access.service` 순서로 실행한다. 기본 경로는 `/docker/lcompro`이다.
 호스트에서 5분마다 `tools/vps_access.sh`를 실행해 집계 결과만 앱 컨테이너의 전용 볼륨에 저장한다.
 개발 Mac과 독립적으로 동작하며 앱에는 DB 인증 정보나 Docker 소켓을 제공하지 않는다.
+
+### 화면 이용 TOP 5
+
+접속 현황의 `#top5`에서 최근 24시간 로그인 계정의 성공한 GET 조회 기록을 비교한다.
+화면별 고유 계정 수, 조회 횟수 내림차순으로 정렬하고 동률은 화면 코드 순으로 정한다.
+화면 코드와 표시 이름은 `src/lcompro/screens.json`에 있다. MES 메뉴 변경 시
+`tools/screen_timing.nginx`의 경로 매핑도 함께 확인한다.
+
+운영 게이트웨이의 http 영역에 위 매핑과 로그 형식을 적용하고 server 영역에서 기존
+접근 로그를 유지하면서 `access_log /dev/stdout lp_timing if=$lp_sample;`을 추가한다.
+이 매핑은 메뉴 경로의 HTTP 200 GET 응답을 기록하며 progress-refresh 요청을 제외한다.
+`tools/screen_times.py`는 VPS에서 Docker 최근 24시간 로그 중 전용 형식만 집계하고
+화면별 표본 수, 평균과 P95(올림 순위)를 밀리초 단위로 반환한다.
+응답 시간은 게이트웨이 요청 처리 시간이며 브라우저 렌더링 시간은 포함하지 않는다.
+인증 조회 기록과 측정 대상이 다르므로 표본 수와 조회 횟수는 다를 수 있다.
+계측 시작, 컨테이너 교체, 로그 회전 후에는 남은 표본만 사용한다. 표본이 없으면 미수집으로 표시한다.

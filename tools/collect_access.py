@@ -17,12 +17,15 @@ def main():
     args = parser.parse_args()
     data = json.load(sys.stdin)
     data["source"] = args.source
+    times = json.loads(os.getenv("MES_TIMES") or "{}")
+    for screen in data["top"]:
+        screen["timing"] = times.get(screen["screen_id"])
     with tempfile.NamedTemporaryFile(dir=args.directory, delete=False, mode="w") as f:
         path = Path(f.name)
         json.dump(data, f)
     try:
         if not read_snapshot(path, datetime.now(timezone.utc)) or set(data) != {
-            "at", "hours", "source", "active", "users", "ok", "fail", "logout"
+            "at", "hours", "source", "active", "users", "ok", "fail", "logout", "top"
         }:
             raise ValueError("접속 통계 형식 오류")
         os.replace(path, args.directory / "mes-access.json")

@@ -25,7 +25,7 @@
   {% if mes and not mes.stale %}<span>5분 활동 <b>{{ mes.active }}계정</b></span>
   <span>오늘 로그인 <b>{{ mes.ok }}회</b></span><span>실패 <b>{{ mes.fail }}회</b></span>
   {% else %}<span>{{ '갱신 지연' if mes else '미수집' }}</span>{% endif %}
-  <small>{{ mes.at if mes else '접속 현황' }} →</small>
+  <small>{{ mes.at if mes else '접속 현황' }} · 화면 TOP 5 →</small>
 </a>
 
 <section class="tiles">
